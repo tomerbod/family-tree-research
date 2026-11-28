@@ -41,7 +41,7 @@
 | `living` | `true`: dashed box, with no place and no siblings. Give a living person only `name`, an optional birth `years`, parents, and a one-line `text`. |
 | `rel` | Override the computed relationship ("Great-grandmother"). |
 | `text` | What is known, with markup (below). |
-| `siblings` | `[{"name", "years", "text", "half": true, "possible": true}]`, shown behind the "+" button. |
+| `siblings` | `[{"name", "years", "text", "half": true, "possible": true}]`, shown behind the "+" button and, in the Extended view, as boxes beside the person (dashed when `possible`). |
 | `siblings_note` | A note under the siblings list, or the text shown when there are none. |
 
 ## Names and dates

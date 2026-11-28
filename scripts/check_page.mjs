@@ -57,6 +57,24 @@ const report = await ev(`(() => {
            records: document.querySelectorAll('#panel-records .card').length, pageScrollsSideways: document.documentElement.scrollWidth > innerWidth + 1 };
 })()`);
 console.log(JSON.stringify(report, null, 1));
+
+// Extended view (brothers and sisters drawn beside each ancestor): no two boxes may overlap
+const extReport = await ev(`(() => {
+  const btn = document.getElementById('ext-btn'); if (!btn || btn.hidden) return null;
+  if (btn.getAttribute('aria-pressed') !== 'true') btn.click();
+  const b = window.__treeLayout.boxes || [], over = [];
+  for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) {
+    const p = b[i], q = b[j];
+    if (p[0] < q[0] + q[2] - 0.5 && q[0] < p[0] + p[2] - 0.5 && p[1] < q[1] + q[3] - 0.5 && q[1] < p[1] + p[3] - 0.5) over.push(i + '/' + j);
+  }
+  return { extended: window.__treeLayout.extended, boxes: b.length, siblingBoxes: document.querySelectorAll('#tree-svg .sbox').length, overlaps: over };
+})()`);
+if (extReport) console.log('extended view:', JSON.stringify(extReport));
+if (shot && extReport) {
+  const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+  fs.writeFileSync(shot.replace(/\.png$/i, '') + '-extended.png', Buffer.from(r.result.data, 'base64'));
+}
+await ev(`(() => { const b = document.getElementById('ext-btn'); if (b && b.getAttribute('aria-pressed') === 'true') b.click(); })()`);
 errs.forEach(e => console.log('JS ERROR', String(e).slice(0, 400)));
 
 // phone width: the page itself must not scroll sideways (the tree box scrolls on its own)
@@ -85,5 +103,5 @@ if (shot) {
 ws.close();
 await new Promise(r => { proc.once('exit', r); proc.kill(); setTimeout(r, 3000); });
 try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
-const bad = !report || report.fatal || errs.length || report.overlaps?.length || report.nodes !== report.people || phone;
+const bad = !report || report.fatal || errs.length || report.overlaps?.length || report.nodes !== report.people || phone || extReport?.overlaps?.length;
 process.exit(bad ? 1 : 0);

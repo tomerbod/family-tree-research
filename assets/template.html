@@ -111,6 +111,21 @@ h2 { margin: 0 0 6px; font-family: var(--f-display); font-size: 28px; font-weigh
 .tree-svg .sib:hover circle, .tree-svg .sib.open circle { fill: var(--accent); }
 .tree-svg .sib:hover text, .tree-svg .sib.open text { fill: var(--surface); }
 .tree-svg .sib:focus-visible circle { stroke-width: 3.5; }
+/* Extended view: brothers and sisters drawn beside each ancestor */
+.tree-svg .sib-link { stroke: var(--muted); stroke-opacity: .45; stroke-width: 1.2; }
+.tree-svg .sbox { cursor: pointer; outline: none; }
+.tree-svg .sbox rect { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; transition: stroke .15s ease; }
+.tree-svg .sbox.possible rect { stroke-dasharray: 4 3; stroke: var(--muted); }
+.tree-svg .sbox:hover rect { stroke: var(--ink); }
+.tree-svg .sbox.sel rect { stroke: var(--ink); stroke-width: 2.5; fill: var(--stone); }
+.tree-svg .sbox:focus-visible rect { stroke: var(--accent); stroke-width: 3; }
+.tree-svg .s-nm { fill: var(--ink); font: 600 12px var(--f-display); unicode-bidi: plaintext; }
+.tree-svg .s-yr { fill: var(--muted); font: 400 10px var(--f-data); }
+.ext-btn { appearance: none; border: 1.5px solid var(--accent); background: var(--surface); color: var(--accent); font: 600 13px/1 var(--f-body); padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+.ext-btn:hover { background: var(--stone); }
+.ext-btn[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.ext-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.box-key { display: inline-block; width: 22px; height: 12px; border: 1.5px dashed var(--muted); border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
 
 .detail { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 8px; max-width: 900px; width: 100%; margin: 0 auto; }
 .d-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; }
@@ -181,7 +196,8 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
 
 <div id="panel-tree" class="panel" role="tabpanel" aria-labelledby="tab-tree" style="gap:16px">
   <div class="tree-head narrow">
-    <p>The starting person is at the bottom, with each generation above. Select a person to see who they were and what proves the link.</p>
+    <p>The starting person is at the bottom, with each generation above. Select a person to see who they were and what proves the link. <b>Extended</b> also draws every brother and sister found, from Geni and the records.</p>
+    <button class="ext-btn" id="ext-btn" type="button" aria-pressed="false">Extended</button>
     <div class="tree-key" id="tree-key"></div>
   </div>
   <div class="tree-scroll" id="tree-scroll">
@@ -244,13 +260,20 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
   }
 
   // ---- layout: each couple's ancestry is packed row by row, the child sits under the couple's midpoint ----
+  // In the Extended view each person also carries a row of brothers and sisters beside their box:
+  // on the left for men (away from the wife), on the right for everyone else.
+  var EXT = false, SW = 122, SH = 50, SG = 10;
+  function sibsOf(id) { var p = P[id]; return EXT && !p.living && p.siblings ? p.siblings : []; }
+  function sideOf(id) { return SEX[id] === "m" ? -1 : 1; }
+  function spanOf(id) { var n = sibsOf(id).length; return n ? n * (SW + SG) : 0; }
+  function edges(id) { var s = spanOf(id); return sideOf(id) < 0 ? [-W / 2 - s, W / 2] : [-W / 2, W / 2 + s]; }
   function lay(id) {
     var p = P[id], f = p.father && P[p.father] && G[p.father] === G[id] + 1 ? p.father : null, m = p.mother && P[p.mother] && G[p.mother] === G[id] + 1 ? p.mother : null;
     var out = { pos: {}, ext: {} };
-    if (!f && !m) { out.pos[id] = 0; out.ext[G[id]] = [0, 0]; return out; }
-    if (!f || !m) { out = lay(f || m); out.pos[id] = 0; out.ext[G[id]] = [0, 0]; return out; }
+    if (!f && !m) { out.pos[id] = 0; out.ext[G[id]] = edges(id); return out; }
+    if (!f || !m) { out = lay(f || m); out.pos[id] = 0; out.ext[G[id]] = edges(id); return out; }
     var A = lay(f), B = lay(m), s = W + GAP;
-    Object.keys(A.ext).forEach(function (r) { if (B.ext[r]) s = Math.max(s, A.ext[r][1] - B.ext[r][0] + W + GAP); });
+    Object.keys(A.ext).forEach(function (r) { if (B.ext[r]) s = Math.max(s, A.ext[r][1] - B.ext[r][0] + GAP); });
     var mid = s / 2;
     Object.keys(A.pos).forEach(function (k) { out.pos[k] = A.pos[k] - mid; });
     Object.keys(B.pos).forEach(function (k) { out.pos[k] = B.pos[k] + s - mid; });
@@ -259,28 +282,33 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
       var e = [B.ext[r][0] + s - mid, B.ext[r][1] + s - mid];
       out.ext[r] = out.ext[r] ? [Math.min(out.ext[r][0], e[0]), Math.max(out.ext[r][1], e[1])] : e;
     });
-    out.pos[id] = 0; out.ext[G[id]] = [0, 0];
+    out.pos[id] = 0; out.ext[G[id]] = edges(id);
     return out;
   }
-  var X = lay(T.root).pos, minX = Infinity, maxX = -Infinity;
-  Object.keys(X).forEach(function (k) { minX = Math.min(minX, X[k]); maxX = Math.max(maxX, X[k]); });
-  var VX = minX - W / 2 - GUTTER, VW = (maxX - minX) + W + GUTTER + 24, VH = TOP + MAXG * ROW;
   function y(g) { return TOP + (MAXG - g) * ROW; }
-  window.__treeLayout = { x: X, gen: G, W: W, H: H, ROW: ROW };
 
   // the highlighted line: fathers (default), mothers, or none
   var DIRECT = {}, hl = T.highlight || "paternal";
   if (hl !== "none") { for (var c = T.root; c && P[c]; c = P[c][hl === "maternal" ? "mother" : "father"]) DIRECT[c] = true; }
 
   var svg = document.getElementById("tree-svg"), NS = "http://www.w3.org/2000/svg";
-  svg.setAttribute("viewBox", VX + " 0 " + VW + " " + VH);
-  svg.style.width = Math.round(VW * 0.8) + "px";
   function el(name, attrs, parent) {
     var e = document.createElementNS(NS, name);
     for (var k in attrs) e.setAttribute(k, attrs[k]);
     (parent || svg).appendChild(e);
     return e;
   }
+  function clip(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+  var X, VX, VW, VH, nodes;
+  function render() {
+  closeSibs(false);
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  X = lay(T.root).pos;
+  var minX = Infinity, maxX = -Infinity, boxes = [];
+  Object.keys(X).forEach(function (k) { var e = edges(k); minX = Math.min(minX, X[k] + e[0]); maxX = Math.max(maxX, X[k] + e[1]); });
+  VX = minX - GUTTER; VW = (maxX - minX) + GUTTER + 24; VH = TOP + MAXG * ROW;
+  svg.setAttribute("viewBox", VX + " 0 " + VW + " " + VH);
+  svg.style.width = Math.round(VW * 0.8) + "px";
   for (var g = 1; g <= MAXG; g++) {
     el("line", { x1: VX + 10, x2: VX + VW - 10, y1: y(g) + H / 2, y2: y(g) + H / 2, "class": "gen-rule" });
     el("text", { x: VX + 12, y: y(g) + H / 2 - 6, "class": "gen-txt" }).textContent = genLabel(g);
@@ -295,8 +323,26 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
     el("path", { d: "M" + X[id] + " " + py + " V" + y(G[id]), "class": "edge" + (unsure ? " uncertain" : direct ? " direct" : "") });
     if (f && m) el("line", { x1: X[f] + W / 2, x2: X[m] - W / 2, y1: py, y2: py, "class": "marriage" });
   });
+  nodes = {};
+  // Extended view: brothers and sisters, each a small box joined to the ancestor's box
+  Object.keys(X).forEach(function (id) {
+    var list = sibsOf(id); if (!list.length) return;
+    var side = sideOf(id), top = y(G[id]), cy = top + H / 2;
+    var far = side > 0 ? X[id] + W / 2 + list.length * (SW + SG) : X[id] - W / 2 - list.length * (SW + SG);
+    el("line", { x1: X[id] + side * W / 2, x2: far + (side > 0 ? -SW / 2 : SW / 2), y1: cy, y2: cy, "class": "sib-link" });
+    list.forEach(function (it, i) {
+      var left = side > 0 ? X[id] + W / 2 + SG + i * (SW + SG) : X[id] - W / 2 - SG - SW - i * (SW + SG);
+      var stop = top + (H - SH) / 2, key = id + "#" + i;
+      var b = el("g", { "class": "sbox" + (it.possible ? " possible" : ""), tabindex: "0", role: "button", "aria-label": it.name + ", brother or sister of " + (P[id].full || P[id].name) + (it.possible ? " (possible)" : "") });
+      el("rect", { x: left, y: stop, width: SW, height: SH, rx: 7 }, b);
+      el("text", { x: left + SW / 2, y: stop + (it.years ? 21 : 30), "text-anchor": "middle", "class": "s-nm" }, b).textContent = clip(it.name, 19);
+      if (it.years) el("text", { x: left + SW / 2, y: stop + 37, "text-anchor": "middle", "class": "s-yr" }, b).textContent = clip(it.years, 20);
+      b.addEventListener("click", function () { selectSib(id, i); });
+      b.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectSib(id, i); } });
+      nodes[key] = b; boxes.push([left, stop, SW, SH]);
+    });
+  });
   // boxes
-  var nodes = {};
   Object.keys(X).forEach(function (id) {
     var p = P[id], x = X[id], top = y(G[id]);
     var g = el("g", { "class": "node" + (DIRECT[id] ? " direct" : "") + (p.living ? " living" : ""), tabindex: "0", role: "button", "aria-label": (p.full || p.name) + ", " + rel(id) });
@@ -316,8 +362,10 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
     }
     g.addEventListener("click", function () { select(id); });
     g.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(id); } });
-    nodes[id] = g;
+    nodes[id] = g; boxes.push([x - W / 2, top, W, H]);
   });
+  window.__treeLayout = { x: X, gen: G, W: W, H: H, ROW: ROW, boxes: boxes, extended: EXT };
+  }
 
   function sibList(p) {
     return '<ul class="sibs">' + p.siblings.map(function (it) {
@@ -367,8 +415,21 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
   window.addEventListener("resize", function () { closeSibs(false); });
   document.getElementById("tree-scroll").addEventListener("scroll", function () { closeSibs(false); });
 
-  var detail = document.getElementById("detail");
+  var detail = document.getElementById("detail"), current = null;
+  function selectSib(id, i) {
+    var key = id + "#" + i, it = P[id].siblings[i], owner = P[id].full || P[id].name;
+    current = key;
+    Object.keys(nodes).forEach(function (k) { nodes[k].classList.toggle("sel", k === key); });
+    detail.innerHTML = '<div class="d-top"><div><div class="d-rel">Brother or sister of ' + esc(owner) + '</div>' +
+      '<div class="name-main">' + esc(it.name) + '</div></div><div class="d-badges">' + (it.years ? '<span class="life">' + esc(it.years) + '</span>' : '') +
+      (it.half ? '<span class="chip lead">half-sibling</span>' : '') + (it.possible ? '<span class="chip strong">possible</span>' : '') + '</div></div>' +
+      '<p>' + cited(it.text || "") + '</p>' +
+      (it.possible ? '<p class="sib-note">Marked possible: the link to this family is a deduction or rests on a compiled tree.</p>' : '') +
+      '<button class="link" type="button" id="detail-back">Show ' + esc(owner) + '</button>';
+    document.getElementById("detail-back").addEventListener("click", function () { select(id); });
+  }
   function select(id) {
+    current = id;
     Object.keys(nodes).forEach(function (k) { nodes[k].classList.toggle("sel", k === id); });
     var p = P[id];
     detail.innerHTML = personHead(id) + '<p>' + cited(p.text || "") + '</p>' +
@@ -396,7 +457,29 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
     (hl !== "none" ? '<span><span class="swatch"></span>' + esc(T.highlight_label || (hl === "maternal" ? "Maternal line" : "Surname line")) + '</span>' : '') +
     '<span class="chip ok">Confirmed</span><span class="chip strong">Strong</span><span class="chip lead">Lead</span>' +
     '<span><span class="plus-key">+</span>brothers and sisters</span>' +
-    '<span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/></svg> link not proven</span>';
+    '<span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/></svg> link not proven</span>' +
+    '<span id="ext-key" hidden><span class="box-key"></span>possible brother or sister</span>';
+
+  // ---- Extended toggle ----
+  var extBtn = document.getElementById("ext-btn");
+  var hasSibs = Object.keys(P).some(function (k) { return P[k].siblings && P[k].siblings.length && !P[k].living; });
+  if (!hasSibs) extBtn.hidden = true;
+  function setExtended(on) {
+    EXT = !!on && hasSibs;
+    extBtn.setAttribute("aria-pressed", EXT ? "true" : "false");
+    document.getElementById("ext-key").hidden = !EXT;
+    try { localStorage.setItem("family-tree-extended", EXT ? "1" : "0"); } catch (e) {}
+    render();
+    if (current) { var hash = current.indexOf("#"); if (hash < 0) select(current); else if (EXT) selectSib(current.slice(0, hash), +current.slice(hash + 1)); else select(current.slice(0, hash)); }
+  }
+  extBtn.addEventListener("click", function () { setExtended(!EXT); if (!panels.tree.hidden) centreTree(); });
+  var extStart = false;
+  try { extStart = localStorage.getItem("family-tree-extended") === "1"; } catch (e) {}
+  if (/[#&]extended\b/.test(location.hash)) extStart = true;
+  EXT = extStart && hasSibs;
+  extBtn.setAttribute("aria-pressed", EXT ? "true" : "false");
+  document.getElementById("ext-key").hidden = !EXT;
+  render();
 
   // ---- records tab ----
   var rec = '<section><h2>Generation by generation</h2><p class="section-note">Everything known about each person, with the record behind every statement.</p>';

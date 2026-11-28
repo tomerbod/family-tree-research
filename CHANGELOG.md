@@ -1,5 +1,8 @@
 # Changes
 
+## 28.11.2026
+- Extended view: a button on the tree also draws each ancestor's brothers and sisters as boxes beside them (on the left for men, on the right for everyone else), dashed when `possible`. Selecting one shows their details. The choice is remembered in the browser (`family-tree-extended` in localStorage), and `#extended` in the page address turns it on. The button is hidden when no one has siblings. `check_page.mjs` also checks that no boxes overlap in this view.
+
 ## 21.11.2026
 Families from North Africa and the Middle East, after a reader pointed out that the skill assumed Eastern European roots.
 - The first questions ask where each line lived before anything else, and ask for names in the languages the family actually used (French or Arabic as well as Yiddish or Russian).
