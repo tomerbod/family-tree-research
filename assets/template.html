@@ -104,6 +104,7 @@ h2 { margin: 0 0 6px; font-family: var(--f-display); font-size: 28px; font-weigh
 .tree-svg .t-name.small { font-size: 13px; }
 .tree-svg .t-years { fill: var(--ink); font: 400 11px var(--f-data); }
 .tree-svg .t-place { fill: var(--muted); font: 400 10.5px var(--f-body); }
+.tree-svg .t-alt { fill: var(--accent); font: 500 12px var(--f-body); unicode-bidi: plaintext; }
 .tree-svg .s-ok { fill: var(--ok); } .tree-svg .s-strong { fill: var(--strong); } .tree-svg .s-lead { fill: var(--lead); }
 .tree-svg .sib { cursor: pointer; outline: none; }
 .tree-svg .sib circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.5; transition: fill .15s ease; }
@@ -200,6 +201,8 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
 (function () {
   var T = TREE, P = T.people, SRC = T.sources || {};
   var W = 156, H = 70, ROW = 116, TOP = 30, GAP = 16, GUTTER = 150;
+  // a name in a second script (`alt`) is drawn under the name, so every box grows one row
+  if (Object.keys(P).some(function (k) { return P[k].alt; })) { H += 16; ROW += 16; }
   var STATUS = { ok: "Confirmed", strong: "Strong", lead: "Lead" };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -303,9 +306,11 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
     el("rect", { x: x - W / 2, y: top, width: W, height: H, rx: 9, "class": "n-box" }, g);
     if (p.status) el("circle", { cx: x + W / 2 - 11, cy: top + 11, r: 4.5, "class": "s-" + p.status }, g);
     var sub = p.years || (p.place && !p.living);
-    el("text", { x: x, y: top + (sub ? 26 : 41), "text-anchor": "middle", "class": "t-name" + ((p.name || "").length > 17 ? " small" : "") }, g).textContent = p.name;
-    if (p.years) el("text", { x: x, y: top + 45, "text-anchor": "middle", "class": "t-years" }, g).textContent = p.years;
-    if (p.place && !p.living) el("text", { x: x, y: top + (p.years ? 60 : 47), "text-anchor": "middle", "class": "t-place" }, g).textContent = p.place;
+    var ty = top + (p.alt ? 0 : (H - 70) / 2), a = p.alt ? 16 : 0;
+    el("text", { x: x, y: ty + (sub ? 25 : p.alt ? 34 : 41), "text-anchor": "middle", "class": "t-name" + ((p.name || "").length > 17 ? " small" : "") }, g).textContent = p.name;
+    if (p.alt) el("text", { x: x, y: ty + (sub ? 41 : 52), "text-anchor": "middle", "class": "t-alt" }, g).textContent = p.alt;
+    if (p.years) el("text", { x: x, y: ty + 45 + a, "text-anchor": "middle", "class": "t-years" }, g).textContent = p.years;
+    if (p.place && !p.living) el("text", { x: x, y: ty + (p.years ? 60 : 47) + a, "text-anchor": "middle", "class": "t-place" }, g).textContent = p.place;
     if (p.siblings && p.siblings.length) {
       var sb = el("g", { "class": "sib", tabindex: "0", role: "button", "aria-expanded": "false", "aria-label": "Show brothers and sisters of " + (p.full || p.name) }, g);
       el("circle", { cx: x - W / 2 + 2, cy: top + 2, r: 9.5 }, sb);

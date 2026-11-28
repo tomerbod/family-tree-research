@@ -31,7 +31,7 @@
 |---|---|
 | `name` | Box label. Keep it short (about 20 characters). |
 | `full` | The full name for the detail panel ("Yosef son of Shlomo Levin"). |
-| `alt` | The name in another script or language. |
+| `alt` | The name in another script or language (the Hebrew name on an English page, say), shown under the name in the tree box and in the details. |
 | `years` | The box's years line ("c.1850–1912"). |
 | `place` | The box's place line ("Odessa → Haifa"). |
 | `when` | The detail panel's life line ("born 3 Mar 1922, Town X; died 1990"). |

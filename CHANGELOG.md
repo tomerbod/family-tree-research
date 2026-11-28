@@ -1,5 +1,8 @@
 # Changes
 
+## 28.11.2026
+- Second-script names in the tree: a person's `alt` name (the Hebrew name on an English page, for example) is now drawn under their name in the tree box, not only in the details. Boxes grow one row only in trees that use `alt`.
+
 ## 21.11.2026
 Families from North Africa and the Middle East, after a reader pointed out that the skill assumed Eastern European roots.
 - The first questions ask where each line lived before anything else, and ask for names in the languages the family actually used (French or Arabic as well as Yiddish or Russian).
