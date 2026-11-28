@@ -45,6 +45,8 @@ Write the reason into `stopped_because`.
 - CAPTCHA or bot check: don't try to solve it. Leave the tab open, append it to <research folder>/NEEDS_TICK.txt,
   and move on to another source.
 - Living people: archival and published records only; no current addresses, phone numbers or ID numbers.
+- Save a copy of each record you cite in <research folder>/evidence/ (the image at full resolution, otherwise a PDF
+  or screenshot of the page), without asking, and give its path in `file`.
 - Don't guess. Quote the record's exact words. A same-named person is a lead until the age, place and family fit.
 - Be gentle with sites: one search at a time, short pauses between searches.
 - Stop after about <N> minutes, or earlier if you hit diminishing returns.
@@ -69,6 +71,7 @@ Write <research folder>/agents/<branch>/results.json in the format below, then r
       "source_title": "Town X Jewish marriages 1921, no. 14 (image)",
       "kind": "register | government file | burial | headstone | newspaper | testimony | book | compiled tree",
       "image_seen": true,
+      "file": "evidence/<site>-<record>-<year>_<Name>_<Place>.jpg (saved copy, or null and why)",
       "confidence": "certain | probable | possible",
       "why": "Ages and town match the 1897 census household"
     }
@@ -90,7 +93,7 @@ Write <research folder>/agents/<branch>/results.json in the format below, then r
 ## When results come back
 
 1. Read `results.json`. Open every finding that would change a grade, and check it yourself, starting with the findings nearest the starting person. If one fails, drop every finding `based_on` it: a climb built on a misread record is wrong all the way up. Subagents misread scripts and handwriting, merge namesakes, and are overconfident. In practice, a "certain" claim often turns out to be the same name with a different wife.
-2. Merge the verified findings into `tree.json`. Write unverified findings into `research-log.md` as leads.
+2. Merge the verified findings into `tree.json`, with each finding's `file` on its source. Write unverified findings into `research-log.md` as leads.
 3. Add each subagent's `searched_not_found` to `tree.json` → `searched`, its `needs_user` items to your report, and its `stopped_because` to the round's entry in `research-log.md`, with the open question in `questions`.
 4. Climb on. Each `frontier` person you have verified as Strong or Confirmed is the start of the next branch: their parents. Continue the same subagent when it is the same line (with SendMessage, if you have it), or brief a new one. A Lead in `frontier` gets one confirming round first. Keep to 3–6 subagents at a time, the reviewer included, the user's main line first, and list the branches still waiting in `research-log.md`.
 5. Run `build_tree.py --plan`, review (the reviewer brief below), then build, check and publish a new version, and tell the user what changed.

@@ -50,6 +50,7 @@ research-log.md      running notes: findings, conflicts, searched-not-found, ide
 versions/vN.html     every published version, plus tree-vN.json
 agents/<branch>/     each subagent's brief.md and results.json
 docs/                documents the family shares, and text you extract from them
+evidence/            a saved copy of every record cited, named <site>-<record>-<year>_<Name>_<Place>.<ext>
 NEEDS_TICK.txt       one line per item waiting for the user: time, tab id, URL, what is needed
 ```
 
@@ -139,6 +140,7 @@ The records that name parents are the stepping stones:
 For each finding, before it goes on the page:
 
 - Open the record (the image if there is one) and read it yourself. Note the exact words, the date, the place, and who else is named.
+- Save a copy of every record you cite in `evidence/` as you read it, without asking: the image at full resolution where the site offers it, otherwise a PDF or screenshot of the page. Set the source's `file` to it (`references/tree-json.md`, "Sources"). Links break and sites change; the saved copy keeps the proof. Where a site's terms forbid saving, keep the `url` only and say so in `research-log.md`. Never save identity documents of people who may be alive.
 - Check that it fits: age, place, spouse, other children. One mismatch is a reason to keep it as a Lead and say why.
 - Grade the person: Confirmed, Strong or Lead. Grade the line to their parents too: set `"link": "uncertain"` on the child when that link is not proven, and the chart draws it dashed.
 - Grade each person on their own records, and let `build_tree.py` apply the weakest-link rule. A rabbi written about in newspapers and books keeps his own grade, Confirmed, in `tree.json`; if his only link to the user runs through a granddaughter graded Strong, the page shows him as Strong and says why. Don't lower his `status` by hand, or he won't rise when a record confirms her.

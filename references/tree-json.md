@@ -61,6 +61,8 @@ Only ancestors of `root` are drawn. A person who appears twice through cousin ma
             "kind": "Civil and religious registers", "access": "free account"}
 ```
 
+Add `"file": "evidence/<name>"` when a copy of the record is saved in the research folder. The link then opens the saved copy, and the Sources section still cites `url` as the online original. The path is relative to `tree.json`, and the build fails if the file is missing, so publish or zip the `evidence/` folder with the page. A record that is not online can have `file` without `url`.
+
 Keys use letters, digits and `_`. `kind` groups the Sources section; good groups are:
 
 - Civil and religious registers

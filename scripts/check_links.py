@@ -16,7 +16,7 @@ UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML,
 def urls(t):
     found = {}
     for k, s in t.get('sources', {}).items():
-        found.setdefault(s['url'], []).append('source ' + k)
+        if s.get('url'): found.setdefault(s['url'], []).append('source ' + k)
     def scan(where, s):
         for u in re.findall(r'\]\((https?://[^)\s]+)\)', s or ''):
             found.setdefault(u, []).append(where)

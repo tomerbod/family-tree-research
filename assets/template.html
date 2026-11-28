@@ -162,6 +162,9 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
 a.cite, span.cite { color: inherit; text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color: var(--accent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 a.cite::after, span.cite::after { content: "↗"; font-family: var(--f-body); font-size: .72em; color: var(--accent); margin-inline-start: 2px; }
 a.cite:hover { color: var(--accent); text-decoration-style: solid; }
+/* a saved copy in evidence/ gets a page icon instead of the arrow */
+a.cite.saved::after, span.cite.saved::after { content: ""; display: inline-block; width: .62em; height: .78em; margin-inline-start: 3px; vertical-align: -.02em; background: var(--accent); -webkit-mask: var(--page-icon) center / contain no-repeat; mask: var(--page-icon) center / contain no-repeat; }
+:root { --page-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M1.5 1h6l3 3v9h-9zM7.5 1v3h3M3.8 7.5h4.4M3.8 10h4.4' fill='none' stroke='black' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .also { font-size: .86em; color: var(--muted); }
 .also a { color: var(--accent); }
 .nowrap { white-space: nowrap; }
@@ -203,14 +206,14 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
   var STATUS = { ok: "Confirmed", strong: "Strong", lead: "Lead" };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function srcUrl(k) { return /^https?:\/\//.test(k) ? k : (SRC[k] ? SRC[k].url : "#missing-" + k); }
+  function srcUrl(k) { return /^https?:\/\//.test(k) ? k : (SRC[k] ? SRC[k].file || SRC[k].url : "#missing-" + k); }
   // [statement](KEY or url) -> link to the record; <<KEY,KEY>> -> "(also: ...)"; {family} -> family-testimony chip
   function cited(s) {
     return esc(s)
       .replace(/&lt;&lt;([A-Za-z0-9_,]+)&gt;&gt;/g, function (m, keys) {
         return '<span class="also">(also: ' + keys.split(",").map(function (k) { return '<a href="' + esc(srcUrl(k)) + '" target="_blank" rel="noopener">' + esc(SRC[k] ? SRC[k].title : k) + '</a>'; }).join(" · ") + ')</span>';
       })
-      .replace(/\[((?:[^\[\]]|\[[^\[\]]*\])+)\]\(([^)\s]+)\)/g, function (m, txt, k) { return '<a class="cite" href="' + esc(srcUrl(k.replace(/&amp;/g, "&"))) + '" target="_blank" rel="noopener">' + txt + '</a>'; })
+      .replace(/\[((?:[^\[\]]|\[[^\[\]]*\])+)\]\(([^)\s]+)\)/g, function (m, txt, k) { var key = k.replace(/&amp;/g, "&"), on = SRC[key] && SRC[key].file && SRC[key].url; return '<a class="cite' + (SRC[key] && SRC[key].file ? ' saved' : '') + '" href="' + esc(srcUrl(key)) + '"' + (on ? ' title="' + esc(SRC[key].title + ' (saved copy; online: ' + SRC[key].url + ')') + '"' : '') + ' target="_blank" rel="noopener">' + txt + '</a>'; })
       .replace(/\{family\}([.,;:!?)]*)/g, '<span class="nowrap"><span class="fam">per family</span>$1</span>')
       .replace(/\n/g, "<br>")
       .replace(/[֐-׿؀-ۿ](?:[֐-׿؀-ۿ\s'׳״.,:;()\-–0-9]|&quot;)*[֐-׿؀-ۿ'׳״0-9)]|[֐-׿؀-ۿ]/g, "<bdi>$&</bdi>");
@@ -389,7 +392,7 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
   head += '<div class="legend"><span><span class="chip ok">Confirmed</span> a primary record states the link</span>' +
     '<span><span class="chip strong">Strong</span> several sources agree, no single record states it</span>' +
     '<span><span class="chip lead">Lead</span> compiled tree, family memory or a single indirect source</span></div>' +
-    '<p class="cite-key"><span class="cite">Dotted-underlined statements</span> open the record they come from, in a new tab. <span class="fam">per family</span> marks what the family remembers and no record found so far states.' +
+    '<p class="cite-key"><span class="cite">Dotted-underlined statements</span> open the record they come from, in a new tab.' + (Object.keys(SRC).some(function (k) { return SRC[k].file; }) ? ' <span class="cite saved">Statements like this</span> open the copy saved with this page.' : '') + ' <span class="fam">per family</span> marks what the family remembers and no record found so far states.' +
     (T.access_notes && T.access_notes.length ? " " + T.access_notes.map(esc).join(" ") : "") + '</p>';
   document.getElementById("head").innerHTML = head;
   document.getElementById("tree-key").innerHTML =
@@ -424,7 +427,7 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
     rec += '<section><h2>Sources</h2><p class="section-note">Every record cited on this page.</p>' + Object.keys(groups).sort().map(function (kind) {
       return '<div class="src-group">' + esc(kind) + '</div><ul class="sources">' + groups[kind].map(function (k) {
         var s = SRC[k];
-        return '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>' + (s.access ? ' <span class="used">· ' + esc(s.access) + '</span>' : '') + '</li>';
+        return '<li><a href="' + esc(s.file || s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>' + (s.file && s.url ? ' <span class="used">· saved copy; <a href="' + esc(s.url) + '" target="_blank" rel="noopener">online original</a></span>' : '') + (s.access ? ' <span class="used">· ' + esc(s.access) + '</span>' : '') + '</li>';
       }).join("") + '</ul>';
     }).join("") + '</section>';
   }

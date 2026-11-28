@@ -149,9 +149,10 @@ def main():
 
     for k, s in SRC.items():
         if not re.fullmatch(r'[A-Za-z0-9_]+', k): errors.append('source key "%s": use letters, digits and _ only' % k)
-        if not s.get('url', '').startswith('http'): errors.append('source %s has no http(s) url' % k)
+        if not (s.get('url', '').startswith('http') or s.get('file')): errors.append('source %s has no http(s) url or local file' % k)
         if not s.get('title'): errors.append('source %s has no title' % k)
-        s['url'] = norm_url(s.get('url', ''))
+        if s.get('file') and not (Path(a.tree).parent / s['file']).is_file(): errors.append('source %s: file %s not found' % (k, s['file']))
+        if s.get('url'): s['url'] = norm_url(s['url'])
 
     # ancestry: every parent exists, nobody appears twice, everybody connects to the root
     seen, stack, twice = {}, [(t['root'], 1)], set()
