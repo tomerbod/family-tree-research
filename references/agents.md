@@ -46,6 +46,7 @@ Write the reason into `stopped_because`.
   and move on to another source.
 - Living people: archival and published records only; no current addresses, phone numbers or ID numbers.
 - Don't guess. Quote the record's exact words. A same-named person is a lead until the age, place and family fit.
+- Keep source notes keyed to the proposed source IDs, with exact locators, the layer actually read and the person's role in the record. Preserve the context of excerpts and state the actual pages/results examined in negative searches; see <skill>/references/recording-evidence.md.
 - Be gentle with sites: one search at a time, short pauses between searches.
 - Stop after about <N> minutes, or earlier if you hit diminishing returns.
 
@@ -120,7 +121,9 @@ Check <these people: ids> (or: everyone in the tree). Then:
 3. Namesakes: for every person, check that age, place, spouse and children fit across every record cited for them.
 4. Text: every claim is a link, a {family} tag or a stated deduction; conflicts between records are stated; living
    people have only a name, at most a birth year and a one-line text, with no addresses, ID numbers or scans.
-5. Links: each citation opens the record itself, not a search page. List the ones that don't.
+5. Links: each citation opens the record itself, not a search page. Check the source note's exact locator, the
+   source layer actually read, the person's role and the headings/context of any excerpt. A successful HTTP
+   response alone does not verify the claim. List wrong destinations and overstated citations.
 
 Rules:
 - Read only. Never log in or out, buy anything, start trials, send messages, change settings or edit any tree.
