@@ -1,5 +1,10 @@
 # Changes
 
+## 17.12.2026
+
+- Added source guides for Italy and the Czech lands, including Antenati, CDEC, Jewish registers, regional and military archives, and newspaper search limits.
+- Added source-note guidance for precise archival and viewer locators, contextual excerpts, source layers, claim-specific citation checks and recorded search coverage. Uses the existing data fields; no renderer or schema change.
+
 ## 21.11.2026
 Families from North Africa and the Middle East, after a reader pointed out that the skill assumed Eastern European roots.
 - The first questions ask where each line lived before anything else, and ask for names in the languages the family actually used (French or Arabic as well as Yiddish or Russian).

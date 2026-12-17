@@ -139,6 +139,7 @@ The records that name parents are the stepping stones:
 For each finding, before it goes on the page:
 
 - Open the record (the image if there is one) and read it yourself. Note the exact words, the date, the place, and who else is named.
+- Keep a source note keyed to its source ID, with the archival reference, exact page/image/entry, source layer actually read and access limits. If using an excerpt, preserve its headings and context and record how it was made. Reopen the citation to check both the destination and the claim it supports; see `references/recording-evidence.md`.
 - Check that it fits: age, place, spouse, other children. One mismatch is a reason to keep it as a Lead and say why.
 - Grade the person: Confirmed, Strong or Lead. Grade the line to their parents too: set `"link": "uncertain"` on the child when that link is not proven, and the chart draws it dashed.
 - Grade each person on their own records, and let `build_tree.py` apply the weakest-link rule. A rabbi written about in newspapers and books keeps his own grade, Confirmed, in `tree.json`; if his only link to the user runs through a granddaughter graded Strong, the page shows him as Strong and says why. Don't lower his `status` by hand, or he won't rise when a record confirms her.
@@ -247,6 +248,9 @@ If you can't make web requests (on claude.ai without network access, for example
 |---|---|
 | `references/evidence.md` | Grades, proof chains, names, dates, compiled-tree pitfalls. Read it before your first grading. |
 | `references/sources.md` | Where to search, by region and record type; how to request records from archives; how to cite each site. Read it when planning research. |
+| `references/italy.md` | Antenati, CDEC and Italian archival inventories, with Florence and Ferrara research routes. |
+| `references/czech-lands.md` | Czech Jewish registers, regional and military archives, casualty lists and newspaper coverage. |
+| `references/recording-evidence.md` | Source-note template, precise locators and excerpts, claim checks, search coverage and rejected identities. |
 | `references/agents.md` | Subagent brief template (with climbing), `results.json` format, the reviewer brief and `review.json`, a brief for inventorying prior research. |
 | `references/browser.md` | Working in the user's logged-in browser: own tabs, CAPTCHAs, remote-debugging setup. |
 | `references/tree-json.md` | Every field of `tree.json` and its markup. |

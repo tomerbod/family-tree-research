@@ -45,6 +45,8 @@ A primary record was made at the time, by someone in a position to know, usually
 
 An index or transcription points you to a record but is not the record itself. When an image exists, cite the image page and quote it. When only the index is available, say "index only; image not seen".
 
+Keep the exact locator and the layer actually read in a source note; see [recording-evidence.md](recording-evidence.md). Check each claim separately: a confirmed parent link does not establish an uncited death date, occupation or migration route. In an indexed family or passenger record, identify whose role each name, date and place describes before assigning it to a person.
+
 ## 3. Proof chains ("is there official proof?")
 
 When the user asks for proof that two names are one person, or that someone is someone's child, lay out the chain as a table, oldest record first. An invented example, proving that "Rokhl" in a 1910 birth register is the Rachel Katz who died in 1980:
@@ -129,6 +131,7 @@ The same person is often written differently from one record to the next:
 
 - **Conflicts.** A conflict about the link itself (which parents, or whether two names are one person) must be resolved before the link is Confirmed: explain why one record is right and the other wrong, or keep the person Strong. Put conflicts in the person's text, plainly: "The family dates her death to 1951; the burial register gives 3 March 1953." Use the record's date in the box, and add a question to `questions` if it matters.
 - **Negative results.** Put them in `searched`, with the register, the years and the outcome. Distinguish "searched, not found" from "records not preserved for these years", and both from "not searched: the site blocked us". When an archive answers a request, cite its letter in `research-log.md`.
+- **Coverage.** Record the actual issues, images or pages inspected and any inaccessible years, not only the date range typed into a search. A search of catalogue descriptions does not examine the names inside undigitised records. Keep rejected candidates and their mismatches in the log; see [recording-evidence.md](recording-evidence.md#search-coverage-and-rejected-identities).
 - **Absence.** A missing record is weak evidence. Registers have gaps, people registered late or elsewhere, and births were sometimes registered in the mother's home town.
 
 ## 8. When the search is enough
