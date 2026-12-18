@@ -18,13 +18,17 @@
 | **Strong** (`strong`) | Several independent sources agree, and no single one states the link. | A census household plus a marriage record that agree on names, ages and town. |
 | **Lead** (`lead`) | Only a compiled tree, family memory, or one indirect source. | A Geni profile; "grandma always said…"; a same-named person in the right town. |
 
-`status` grades the person's own records: that this is the right person, and the parent of the person below them. Their place in the tree also depends on everyone below them (next paragraph). The link to their parents can be weaker than the person's own grade: set `"link": "uncertain"` on the child and the chart draws that line dashed.
+`status` grades the person's own records: that this is the right person, and the parent of the person below them. Their place in the tree also depends on everyone below them (next paragraph). The link to their parents can be weaker than the person's own grade: set `"link": "uncertain"` on the child (both sides) or, better, a `father` / `mother` claim with its own `status`, and the chart draws weak edges dashed.
 
 **Nobody is more certain than the weakest link below them.** A person's place in the tree is reached through everyone between them and the starting person. So their place can't be more certain than the lowest grade on that path, and an unproven link holds everyone above it at Strong at most.
 
 This holds however well documented the person is. A rabbi known from newspapers, books and a census is certainly real. But if his only tie to the family is a granddaughter graded Strong, his place in this tree is Strong.
 
-Grade each person on their own records in `tree.json`. `build_tree.py` shows anyone above a weaker link at that link's grade, and adds a line naming the link. When the weak link is confirmed, everyone above it rises with it. `build_tree.py --plan` lists the weak links that hold back the most people: they are the best targets for the next round.
+When cousin marriage creates two paths to the same ancestor, grade each path on its own bottleneck. The page can show both routes; the person's displayed grade is the best path that still respects each path's weakest link. A directed cycle (A ancestor of A) is invalid; a shared ancestor reached twice is not.
+
+Grade each person on their own records in `tree.json`. `build_tree.py` shows anyone above a weaker link at that link's grade, keeps `own_status` when it differs, and prints a `held` line per weak link. When the weak link is confirmed, everyone above it rises with it. `build_tree.py --plan` lists the weak links that hold back the most people: they are the best targets for the next round.
+
+**Independence of sources.** Two websites or two trees that reproduce the same register entry count once. Prefer an `origin` key on sources that are copies, and never raise Strong on two mirrors of one record.
 
 **Family memory** (`{family}`) is evidence, and often the only lead into a branch. Record who said it and when, in `research-log.md`. On the page, tag it and never phrase it as fact. When a record later confirms it, replace the tag with the link. When a record contradicts it, keep both and say so; families are often right about the person and wrong about the details.
 
@@ -44,6 +48,8 @@ A primary record was made at the time, by someone in a position to know, usually
 8. **Compiled trees and family histories**: leads only, whoever wrote them.
 
 An index or transcription points you to a record but is not the record itself. When an image exists, cite the image page and quote it. When only the index is available, say "index only; image not seen".
+
+Keep the exact locator and the layer actually read in a source note; see [recording-evidence.md](recording-evidence.md). Check each claim separately: a confirmed parent link does not establish an uncited death date, occupation or migration route. In an indexed family or passenger record, identify whose role each name, date and place describes before assigning it to a person.
 
 ## 3. Proof chains ("is there official proof?")
 
@@ -129,6 +135,7 @@ The same person is often written differently from one record to the next:
 
 - **Conflicts.** A conflict about the link itself (which parents, or whether two names are one person) must be resolved before the link is Confirmed: explain why one record is right and the other wrong, or keep the person Strong. Put conflicts in the person's text, plainly: "The family dates her death to 1951; the burial register gives 3 March 1953." Use the record's date in the box, and add a question to `questions` if it matters.
 - **Negative results.** Put them in `searched`, with the register, the years and the outcome. Distinguish "searched, not found" from "records not preserved for these years", and both from "not searched: the site blocked us". When an archive answers a request, cite its letter in `research-log.md`.
+- **Coverage.** Record the actual issues, images or pages inspected and any inaccessible years, not only the date range typed into a search. A search of catalogue descriptions does not examine the names inside undigitised records. Keep rejected candidates and their mismatches in the log; see [recording-evidence.md](recording-evidence.md#search-coverage-and-rejected-identities).
 - **Absence.** A missing record is weak evidence. Registers have gaps, people registered late or elsewhere, and births were sometimes registered in the mother's home town.
 
 ## 8. When the search is enough

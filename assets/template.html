@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{TITLE}}</title>
+<meta name="claude:search" content="A private family tree page: a pedigree chart of ancestors with each person graded by how well records prove the link, and a records and sources tab. Tap a person to see who they were and what proves it. Genealogy, ancestry, roots chart.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=IBM+Plex+Sans+Hebrew:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -104,6 +105,7 @@ h2 { margin: 0 0 6px; font-family: var(--f-display); font-size: 28px; font-weigh
 .tree-svg .t-name.small { font-size: 13px; }
 .tree-svg .t-years { fill: var(--ink); font: 400 11px var(--f-data); }
 .tree-svg .t-place { fill: var(--muted); font: 400 10.5px var(--f-body); }
+.tree-svg .t-alt { fill: var(--accent); font: 500 12px var(--f-body); unicode-bidi: plaintext; }
 .tree-svg .s-ok { fill: var(--ok); } .tree-svg .s-strong { fill: var(--strong); } .tree-svg .s-lead { fill: var(--lead); }
 .tree-svg .sib { cursor: pointer; outline: none; }
 .tree-svg .sib circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.5; transition: fill .15s ease; }
@@ -111,6 +113,21 @@ h2 { margin: 0 0 6px; font-family: var(--f-display); font-size: 28px; font-weigh
 .tree-svg .sib:hover circle, .tree-svg .sib.open circle { fill: var(--accent); }
 .tree-svg .sib:hover text, .tree-svg .sib.open text { fill: var(--surface); }
 .tree-svg .sib:focus-visible circle { stroke-width: 3.5; }
+/* Extended view: brothers and sisters drawn beside each ancestor */
+.tree-svg .sib-link { stroke: var(--muted); stroke-opacity: .45; stroke-width: 1.2; }
+.tree-svg .sbox { cursor: pointer; outline: none; }
+.tree-svg .sbox rect { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; transition: stroke .15s ease; }
+.tree-svg .sbox.possible rect { stroke-dasharray: 4 3; stroke: var(--muted); }
+.tree-svg .sbox:hover rect { stroke: var(--ink); }
+.tree-svg .sbox.sel rect { stroke: var(--ink); stroke-width: 2.5; fill: var(--stone); }
+.tree-svg .sbox:focus-visible rect { stroke: var(--accent); stroke-width: 3; }
+.tree-svg .s-nm { fill: var(--ink); font: 600 12px var(--f-display); unicode-bidi: plaintext; }
+.tree-svg .s-yr { fill: var(--muted); font: 400 10px var(--f-data); }
+.ext-btn { appearance: none; border: 1.5px solid var(--accent); background: var(--surface); color: var(--accent); font: 600 13px/1 var(--f-body); padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+.ext-btn:hover { background: var(--stone); }
+.ext-btn[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.ext-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.box-key { display: inline-block; width: 22px; height: 12px; border: 1.5px dashed var(--muted); border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
 
 .detail { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 8px; max-width: 900px; width: 100%; margin: 0 auto; }
 .d-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; }
@@ -123,6 +140,16 @@ h2 { margin: 0 0 6px; font-family: var(--f-display); font-size: 28px; font-weigh
 .life { font-family: var(--f-data); font-size: 13px; font-variant-numeric: tabular-nums; }
 .detail p, .card p { margin: 0; max-width: 72ch; }
 .sib-h { margin: 8px 0 0; font: 600 11.5px var(--f-body); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.proof { display: grid; gap: 10px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.proof-path { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 4px; align-items: center; font-size: 13.5px; }
+.proof-path li { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+.proof-path li + li::before { content: "→"; color: var(--muted); margin-inline-end: 2px; }
+.proof-path button { appearance: none; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 4px 8px; font: 600 13px var(--f-body); cursor: pointer; unicode-bidi: plaintext; }
+.proof-path button:hover, .proof-path button.on { border-color: var(--accent); background: var(--stone); }
+.proof-path .chip { font-size: 10.5px; padding: 1px 7px; }
+.proof-why { margin: 0; color: var(--muted); font-size: 12.5px; }
+.proof-claims { display: grid; gap: 8px; margin: 0; }
+.tree-svg .node.on-path .n-box { stroke: var(--accent); stroke-width: 2.5; }
 .sibs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 14px; }
 .sibs li { border-top: 1px solid var(--line); padding-top: 9px; }
 .sibs li:first-child { border-top: 0; padding-top: 0; }
@@ -162,6 +189,9 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
 a.cite, span.cite { color: inherit; text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color: var(--accent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 a.cite::after, span.cite::after { content: "↗"; font-family: var(--f-body); font-size: .72em; color: var(--accent); margin-inline-start: 2px; }
 a.cite:hover { color: var(--accent); text-decoration-style: solid; }
+/* a saved copy in evidence/ gets a page icon instead of the arrow */
+a.cite.saved::after, span.cite.saved::after { content: ""; display: inline-block; width: .62em; height: .78em; margin-inline-start: 3px; vertical-align: -.02em; background: var(--accent); -webkit-mask: var(--page-icon) center / contain no-repeat; mask: var(--page-icon) center / contain no-repeat; }
+:root { --page-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M1.5 1h6l3 3v9h-9zM7.5 1v3h3M3.8 7.5h4.4M3.8 10h4.4' fill='none' stroke='black' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .also { font-size: .86em; color: var(--muted); }
 .also a { color: var(--accent); }
 .nowrap { white-space: nowrap; }
@@ -181,7 +211,8 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
 
 <div id="panel-tree" class="panel" role="tabpanel" aria-labelledby="tab-tree" style="gap:16px">
   <div class="tree-head narrow">
-    <p>The starting person is at the bottom, with each generation above. Select a person to see who they were and what proves the link.</p>
+    <p>The starting person is at the bottom, with each generation above. Select a person to see who they were and what proves the link. <b>Extended</b> also draws every brother and sister found, from Geni and the records.</p>
+    <button class="ext-btn" id="ext-btn" type="button" aria-pressed="false">Extended</button>
     <div class="tree-key" id="tree-key"></div>
   </div>
   <div class="tree-scroll" id="tree-scroll">
@@ -200,36 +231,41 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
 (function () {
   var T = TREE, P = T.people, SRC = T.sources || {};
   var W = 156, H = 70, ROW = 116, TOP = 30, GAP = 16, GUTTER = 150;
+  // a name in a second script (`alt`) is drawn under the name, so every box grows one row
+  if (Object.keys(P).some(function (k) { return P[k].alt; })) { H += 16; ROW += 16; }
   var STATUS = { ok: "Confirmed", strong: "Strong", lead: "Lead" };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function srcUrl(k) { return /^https?:\/\//.test(k) ? k : (SRC[k] ? SRC[k].url : "#missing-" + k); }
+  function srcUrl(k) { return /^https?:\/\//.test(k) ? k : (SRC[k] ? SRC[k].file || SRC[k].url : "#missing-" + k); }
   // [statement](KEY or url) -> link to the record; <<KEY,KEY>> -> "(also: ...)"; {family} -> family-testimony chip
   function cited(s) {
     return esc(s)
       .replace(/&lt;&lt;([A-Za-z0-9_,]+)&gt;&gt;/g, function (m, keys) {
         return '<span class="also">(also: ' + keys.split(",").map(function (k) { return '<a href="' + esc(srcUrl(k)) + '" target="_blank" rel="noopener">' + esc(SRC[k] ? SRC[k].title : k) + '</a>'; }).join(" · ") + ')</span>';
       })
-      .replace(/\[((?:[^\[\]]|\[[^\[\]]*\])+)\]\(([^)\s]+)\)/g, function (m, txt, k) { return '<a class="cite" href="' + esc(srcUrl(k.replace(/&amp;/g, "&"))) + '" target="_blank" rel="noopener">' + txt + '</a>'; })
+      .replace(/\[((?:[^\[\]]|\[[^\[\]]*\])+)\]\(([^)\s]+)\)/g, function (m, txt, k) { var key = k.replace(/&amp;/g, "&"), on = SRC[key] && SRC[key].file && SRC[key].url; return '<a class="cite' + (SRC[key] && SRC[key].file ? ' saved' : '') + '" href="' + esc(srcUrl(key)) + '"' + (on ? ' title="' + esc(SRC[key].title + ' (saved copy; online: ' + SRC[key].url + ')') + '"' : '') + ' target="_blank" rel="noopener">' + txt + '</a>'; })
       .replace(/\{family\}([.,;:!?)]*)/g, '<span class="nowrap"><span class="fam">per family</span>$1</span>')
       .replace(/\n/g, "<br>")
       .replace(/[֐-׿؀-ۿ](?:[֐-׿؀-ۿ\s'׳״.,:;()\-–0-9]|&quot;)*[֐-׿؀-ۿ'׳״0-9)]|[֐-׿؀-ۿ]/g, "<bdi>$&</bdi>");
   }
 
   // ---- generations, sex and relationship labels ----
-  var G = {}, SEX = {}, order = [T.root];
-  G[T.root] = 1;
-  for (var i = 0; i < order.length; i++) {
-    var id = order[i], p = P[id];
-    [["father", "m"], ["mother", "f"]].forEach(function (r) {
-      var q = p[r[0]];
-      if (q && P[q] && !(q in G)) { G[q] = G[id] + 1; SEX[q] = r[1]; order.push(q); }
-    });
-  }
-  var MAXG = 1; order.forEach(function (id) { MAXG = Math.max(MAXG, G[id]); });
-  function rel(id) {
-    if (P[id].rel) return P[id].rel;
-    var g = G[id], s = SEX[id];
+  // Chart indices identify placements, never people. The records tab and
+  // selection are keyed by the canonical person, even across generations.
+  var B = T.placements, G = {}, SEX = {}, placements = new Map();
+  B.forEach(function (box, i) {
+    G[i] = box.generation;
+    if (box.father) SEX[box.father] = "m";
+    if (box.mother) SEX[box.mother] = "f";
+    if (!placements.has(box.person)) placements.set(box.person, []);
+    placements.get(box.person).push(i);
+  });
+  var order = Array.from(placements.values(), function (ids) { return ids[0]; });
+  var MAXG = B[B.length - 1].generation;
+  function rel(i) {
+    var id = B[i].person;
+    if (P[id].rel && placements.get(id).length === 1) return P[id].rel;
+    var g = G[i], s = SEX[i];
     if (g === 1) return T.root_label || "Starting person";
     var base = g === 2 ? (s === "f" ? "Mother" : "Father") : (s === "f" ? "grandmother" : "grandfather");
     if (g === 2) return base;
@@ -244,80 +280,127 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
   }
 
   // ---- layout: each couple's ancestry is packed row by row, the child sits under the couple's midpoint ----
+  // In the Extended view each person also carries a row of brothers and sisters beside their box:
+  // on the left for men (away from the wife), on the right for everyone else. Pedigree-collapse
+  // placements only draw siblings beside the first placement of that person.
+  var EXT = false, SW = 122, SH = 50, SG = 10;
+  function sibsOf(i) {
+    var id = B[i].person, p = P[id];
+    if (!EXT || p.living || !p.siblings || !p.siblings.length) return [];
+    if (+placements.get(id)[0] !== +i) return [];
+    return p.siblings;
+  }
+  function sideOf(i) { return SEX[i] === "m" ? -1 : 1; }
+  function spanOf(i) { var n = sibsOf(i).length; return n ? n * (SW + SG) : 0; }
+  function edges(i) { var s = spanOf(i); return sideOf(i) < 0 ? [-W / 2 - s, W / 2] : [-W / 2, W / 2 + s]; }
   function lay(id) {
-    var p = P[id], f = p.father && P[p.father] && G[p.father] === G[id] + 1 ? p.father : null, m = p.mother && P[p.mother] && G[p.mother] === G[id] + 1 ? p.mother : null;
+    var f = B[id].father, m = B[id].mother;
     var out = { pos: {}, ext: {} };
-    if (!f && !m) { out.pos[id] = 0; out.ext[G[id]] = [0, 0]; return out; }
-    if (!f || !m) { out = lay(f || m); out.pos[id] = 0; out.ext[G[id]] = [0, 0]; return out; }
-    var A = lay(f), B = lay(m), s = W + GAP;
-    Object.keys(A.ext).forEach(function (r) { if (B.ext[r]) s = Math.max(s, A.ext[r][1] - B.ext[r][0] + W + GAP); });
+    if (!f && !m) { out.pos[id] = 0; out.ext[G[id]] = edges(id); return out; }
+    if (!f || !m) { out = lay(f || m); out.pos[id] = 0; out.ext[G[id]] = edges(id); return out; }
+    var leftTree = lay(f), rightTree = lay(m), s = W + GAP;
+    Object.keys(leftTree.ext).forEach(function (r) { if (rightTree.ext[r]) s = Math.max(s, leftTree.ext[r][1] - rightTree.ext[r][0] + GAP); });
     var mid = s / 2;
-    Object.keys(A.pos).forEach(function (k) { out.pos[k] = A.pos[k] - mid; });
-    Object.keys(B.pos).forEach(function (k) { out.pos[k] = B.pos[k] + s - mid; });
-    Object.keys(A.ext).forEach(function (r) { out.ext[r] = [A.ext[r][0] - mid, A.ext[r][1] - mid]; });
-    Object.keys(B.ext).forEach(function (r) {
-      var e = [B.ext[r][0] + s - mid, B.ext[r][1] + s - mid];
+    Object.keys(leftTree.pos).forEach(function (k) { out.pos[k] = leftTree.pos[k] - mid; });
+    Object.keys(rightTree.pos).forEach(function (k) { out.pos[k] = rightTree.pos[k] + s - mid; });
+    Object.keys(leftTree.ext).forEach(function (r) { out.ext[r] = [leftTree.ext[r][0] - mid, leftTree.ext[r][1] - mid]; });
+    Object.keys(rightTree.ext).forEach(function (r) {
+      var e = [rightTree.ext[r][0] + s - mid, rightTree.ext[r][1] + s - mid];
       out.ext[r] = out.ext[r] ? [Math.min(out.ext[r][0], e[0]), Math.max(out.ext[r][1], e[1])] : e;
     });
-    out.pos[id] = 0; out.ext[G[id]] = [0, 0];
+    out.pos[id] = 0; out.ext[G[id]] = edges(id);
     return out;
   }
-  var X = lay(T.root).pos, minX = Infinity, maxX = -Infinity;
-  Object.keys(X).forEach(function (k) { minX = Math.min(minX, X[k]); maxX = Math.max(maxX, X[k]); });
-  var VX = minX - W / 2 - GUTTER, VW = (maxX - minX) + W + GUTTER + 24, VH = TOP + MAXG * ROW;
   function y(g) { return TOP + (MAXG - g) * ROW; }
-  window.__treeLayout = { x: X, gen: G, W: W, H: H, ROW: ROW };
 
   // the highlighted line: fathers (default), mothers, or none
   var DIRECT = {}, hl = T.highlight || "paternal";
-  if (hl !== "none") { for (var c = T.root; c && P[c]; c = P[c][hl === "maternal" ? "mother" : "father"]) DIRECT[c] = true; }
+  if (hl !== "none") { for (var c = 0; B[c]; c = B[c][hl === "maternal" ? "mother" : "father"]) DIRECT[c] = true; }
 
   var svg = document.getElementById("tree-svg"), NS = "http://www.w3.org/2000/svg";
-  svg.setAttribute("viewBox", VX + " 0 " + VW + " " + VH);
-  svg.style.width = Math.round(VW * 0.8) + "px";
   function el(name, attrs, parent) {
     var e = document.createElementNS(NS, name);
     for (var k in attrs) e.setAttribute(k, attrs[k]);
     (parent || svg).appendChild(e);
     return e;
   }
+  function clip(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+  var X, VX, VW, VH, nodes;
+  function render() {
+  closeSibs(false);
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  X = lay(0).pos;
+  var minX = Infinity, maxX = -Infinity, boxes = [];
+  Object.keys(X).forEach(function (k) { var e = edges(k); minX = Math.min(minX, X[k] + e[0]); maxX = Math.max(maxX, X[k] + e[1]); });
+  VX = minX - GUTTER; VW = (maxX - minX) + GUTTER + 24; VH = TOP + MAXG * ROW;
+  svg.setAttribute("viewBox", VX + " 0 " + VW + " " + VH);
+  svg.style.width = Math.round(VW * 0.8) + "px";
   for (var g = 1; g <= MAXG; g++) {
     el("line", { x1: VX + 10, x2: VX + VW - 10, y1: y(g) + H / 2, y2: y(g) + H / 2, "class": "gen-rule" });
     el("text", { x: VX + 12, y: y(g) + H / 2 - 6, "class": "gen-txt" }).textContent = genLabel(g);
   }
   // edges and marriage lines (under the boxes)
   Object.keys(X).forEach(function (id) {
-    var p = P[id], f = p.father && X[p.father] !== undefined ? p.father : null, m = p.mother && X[p.mother] !== undefined ? p.mother : null;
+    var f = B[id].father, m = B[id].mother;
     if (!f && !m) return;
-    var unsure = p.link === "uncertain";
+    if (f && m && B[f].edge !== B[m].edge) {
+      [f, m].forEach(function (parent) {
+        var unsure = B[parent].edge !== "ok";
+        el("path", { d: "M" + X[parent] + " " + (y(G[parent]) + H) + " L" + X[id] + " " + y(G[id]), "class": "edge" + (unsure ? " uncertain" : DIRECT[parent] ? " direct" : "") });
+      });
+      return;
+    }
+    var unsure = B[f || m].edge !== "ok";
     var py = (f && m) ? y(G[id] + 1) + H / 2 : y(G[id] + 1) + H;
     var direct = DIRECT[id] && ((f && DIRECT[f]) || (m && DIRECT[m]));
     el("path", { d: "M" + X[id] + " " + py + " V" + y(G[id]), "class": "edge" + (unsure ? " uncertain" : direct ? " direct" : "") });
     if (f && m) el("line", { x1: X[f] + W / 2, x2: X[m] - W / 2, y1: py, y2: py, "class": "marriage" });
   });
+  nodes = {};
+  // Extended view: brothers and sisters, each a small box joined to the ancestor's box
+  Object.keys(X).forEach(function (i) {
+    var list = sibsOf(i); if (!list.length) return;
+    var id = B[i].person, side = sideOf(i), top = y(G[i]), cy = top + H / 2;
+    var far = side > 0 ? X[i] + W / 2 + list.length * (SW + SG) : X[i] - W / 2 - list.length * (SW + SG);
+    el("line", { x1: X[i] + side * W / 2, x2: far + (side > 0 ? -SW / 2 : SW / 2), y1: cy, y2: cy, "class": "sib-link" });
+    list.forEach(function (it, si) {
+      var left = side > 0 ? X[i] + W / 2 + SG + si * (SW + SG) : X[i] - W / 2 - SG - SW - si * (SW + SG);
+      var stop = top + (H - SH) / 2, key = i + "#" + si;
+      var b = el("g", { "class": "sbox" + (it.possible ? " possible" : ""), tabindex: "0", role: "button", "aria-label": it.name + ", brother or sister of " + (P[id].full || P[id].name) + (it.possible ? " (possible)" : "") });
+      el("rect", { x: left, y: stop, width: SW, height: SH, rx: 7 }, b);
+      el("text", { x: left + SW / 2, y: stop + (it.years ? 21 : 30), "text-anchor": "middle", "class": "s-nm" }, b).textContent = clip(it.name, 19);
+      if (it.years) el("text", { x: left + SW / 2, y: stop + 37, "text-anchor": "middle", "class": "s-yr" }, b).textContent = clip(it.years, 20);
+      b.addEventListener("click", function () { selectSib(i, si); });
+      b.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectSib(i, si); } });
+      nodes[key] = b; boxes.push([left, stop, SW, SH]);
+    });
+  });
   // boxes
-  var nodes = {};
-  Object.keys(X).forEach(function (id) {
-    var p = P[id], x = X[id], top = y(G[id]);
-    var g = el("g", { "class": "node" + (DIRECT[id] ? " direct" : "") + (p.living ? " living" : ""), tabindex: "0", role: "button", "aria-label": (p.full || p.name) + ", " + rel(id) });
+  Object.keys(X).forEach(function (i) {
+    var id = B[i].person, p = P[id], x = X[i], top = y(G[i]), status = B[i].status;
+    var g = el("g", { "class": "node" + (DIRECT[i] ? " direct" : "") + (p.living ? " living" : ""), "data-person": id, "data-box": i, tabindex: "0", role: "button", "aria-label": (p.full || p.name) + ", " + rel(i) + (status ? ", " + STATUS[status] : "") });
     el("rect", { x: x - W / 2, y: top, width: W, height: H, rx: 9, "class": "n-box" }, g);
-    if (p.status) el("circle", { cx: x + W / 2 - 11, cy: top + 11, r: 4.5, "class": "s-" + p.status }, g);
+    if (status) el("circle", { cx: x + W / 2 - 11, cy: top + 11, r: 4.5, "class": "s-" + status }, g);
     var sub = p.years || (p.place && !p.living);
-    el("text", { x: x, y: top + (sub ? 26 : 41), "text-anchor": "middle", "class": "t-name" + ((p.name || "").length > 17 ? " small" : "") }, g).textContent = p.name;
-    if (p.years) el("text", { x: x, y: top + 45, "text-anchor": "middle", "class": "t-years" }, g).textContent = p.years;
-    if (p.place && !p.living) el("text", { x: x, y: top + (p.years ? 60 : 47), "text-anchor": "middle", "class": "t-place" }, g).textContent = p.place;
+    var ty = top + (p.alt ? 0 : (H - 70) / 2), a = p.alt ? 16 : 0;
+    el("text", { x: x, y: ty + (sub ? 25 : p.alt ? 34 : 41), "text-anchor": "middle", "class": "t-name" + ((p.name || "").length > 17 ? " small" : "") }, g).textContent = p.name;
+    if (p.alt) el("text", { x: x, y: ty + (sub ? 41 : 52), "text-anchor": "middle", "class": "t-alt" }, g).textContent = p.alt;
+    if (p.years) el("text", { x: x, y: ty + 45 + a, "text-anchor": "middle", "class": "t-years" }, g).textContent = p.years;
+    if (p.place && !p.living) el("text", { x: x, y: ty + (p.years ? 60 : 47) + a, "text-anchor": "middle", "class": "t-place" }, g).textContent = p.place;
     if (p.siblings && p.siblings.length) {
       var sb = el("g", { "class": "sib", tabindex: "0", role: "button", "aria-expanded": "false", "aria-label": "Show brothers and sisters of " + (p.full || p.name) }, g);
       el("circle", { cx: x - W / 2 + 2, cy: top + 2, r: 9.5 }, sb);
       el("text", { x: x - W / 2 + 2, y: top + 7, "text-anchor": "middle" }, sb).textContent = "+";
-      var open = function (ev) { ev.stopPropagation(); select(id); toggleSibs(id, sb); };
+      var open = function (ev) { ev.stopPropagation(); select(id, i); toggleSibs(id, sb); };
       sb.addEventListener("click", open);
       sb.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(ev); } });
     }
-    g.addEventListener("click", function () { select(id); });
-    g.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(id); } });
-    nodes[id] = g;
+    g.addEventListener("click", function () { select(id, i); });
+    g.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(id, i); } });
+    nodes[i] = g; boxes.push([x - W / 2, top, W, H]);
   });
+  window.__treeLayout = { x: X, gen: G, W: W, H: H, ROW: ROW, boxes: boxes, extended: EXT };
+  }
 
   function sibList(p) {
     return '<ul class="sibs">' + p.siblings.map(function (it) {
@@ -330,12 +413,68 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
     if (p.siblings && p.siblings.length) return sibList(p);
     return '<p class="sib-note">' + (p.living ? "Living relatives are not listed here." : p.siblings_note ? cited(p.siblings_note) : "No brothers or sisters found in the sources so far.") + '</p>';
   }
+  function pathSteps(i) {
+    var steps = [];
+    for (var j = i; B[j]; j = B[j].child) steps.unshift({ index: j, box: B[j], person: B[j].person });
+    return steps;
+  }
+  function markPath(indices) {
+    var want = {};
+    (indices || []).forEach(function (i) { want[i] = true; });
+    Object.keys(nodes).forEach(function (k) {
+      if (!B[k]) return;
+      nodes[k].classList.toggle("on-path", !!want[k]);
+    });
+  }
+  function proofChain(id) {
+    var p = P[id], ids = placements.get(id) || [];
+    if (!ids.length) return "";
+    var showPaths = ids.length > 1 || p.own_status || ids.some(function (i) { return B[i].status && B[i].status !== "ok"; });
+    var claims = Object.values(p.claims || {});
+    if (!showPaths && !claims.length && !p.own_status) return "";
+    var html = '<div class="proof"><div class="sib-h">What proves this</div>';
+    if (p.own_status && p.status && p.own_status !== p.status) {
+      html += '<p class="proof-why">Own records grade <span class="chip ' + p.own_status + '">' + STATUS[p.own_status] + '</span>; the path from ' +
+        esc(P[T.root].name) + ' holds this person at <span class="chip ' + p.status + '">' + STATUS[p.status] + '</span>.</p>';
+    }
+    if (showPaths) {
+      html += ids.map(function (i, n) {
+        var steps = pathSteps(i), box = B[i];
+        var why = box.by && box.why ? '<p class="proof-why">Held by ' + esc(P[box.by].name) + ': ' + esc(box.why) + '</p>' : '';
+        var label = ids.length > 1 ? '<p class="proof-why">Path ' + (n + 1) + ' of ' + ids.length +
+          (box.status ? ' · shown as ' + STATUS[box.status] : '') + '</p>' : '';
+        var ol = '<ol class="proof-path" data-path="' + i + '">' + steps.map(function (step) {
+          var edge = step.box.edge && step.box.child != null ? step.box.edge : null;
+          return '<li><button type="button" data-person="' + esc(step.person) + '" data-box="' + step.index + '">' +
+            esc(P[step.person].name) + '</button>' +
+            (edge && edge !== "ok" ? '<span class="chip ' + edge + '">' + STATUS[edge] + ' link</span>' : '') +
+            (step.box.status && step.person === id ? '<span class="chip ' + step.box.status + '">' + STATUS[step.box.status] + '</span>' : '') +
+            '</li>';
+        }).join("") + '</ol>';
+        return label + ol + why;
+      }).join("");
+    }
+    if (claims.length) {
+      html += '<div class="sib-h">Claim-level evidence</div><div class="proof-claims">' + claims.map(function (claim) {
+        var links = (claim.sources || []).map(function (key) {
+          return '<a class="cite" href="' + esc(srcUrl(key)) + '" target="_blank" rel="noopener">' + esc(SRC[key] ? SRC[key].title : key) + '</a>';
+        });
+        return '<p><span class="chip ' + claim.status + '">' + STATUS[claim.status] + '</span> ' +
+          esc(claim.text) + (claim.family ? ' <span class="fam">per family</span>' : '') +
+          (links.length ? " · " + links.join(" · ") : "") +
+          (claim.locator ? " · " + esc(claim.locator) : "") + '</p>';
+      }).join("") + '</div>';
+    }
+    return html + '</div>';
+  }
   function personHead(id) {
-    var p = P[id];
-    return '<div class="d-top"><div><div class="d-rel">' + esc(rel(id)) + '</div>' +
+    var p = P[id], ids = placements.get(id) || [];
+    var labels = Array.from(new Set(ids.map(rel))).join(" / ");
+    return '<div class="d-top"><div><div class="d-rel">' + esc(labels) + '</div>' +
       '<div class="name-main">' + esc(p.full || p.name) + '</div>' + (p.alt ? '<div class="name-alt">' + esc(p.alt) + '</div>' : '') + '</div>' +
       '<div class="d-badges">' + (p.when ? '<span class="life">' + esc(p.when) + '</span>' : '') +
-      (p.status ? '<span class="chip ' + p.status + '">' + STATUS[p.status] + '</span>' : '') + '</div></div>';
+      (p.status ? '<span class="chip ' + p.status + '">' + (ids.length > 1 ? "Best path: " : "") + STATUS[p.status] + '</span>' : '') + '</div></div>' +
+      proofChain(id);
   }
 
   var pop = null, popBtn = null;
@@ -367,13 +506,31 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
   window.addEventListener("resize", function () { closeSibs(false); });
   document.getElementById("tree-scroll").addEventListener("scroll", function () { closeSibs(false); });
 
-  var detail = document.getElementById("detail");
-  function select(id) {
-    Object.keys(nodes).forEach(function (k) { nodes[k].classList.toggle("sel", k === id); });
+  var detail = document.getElementById("detail"), current = null, currentBox = null;
+  function selectSib(i, si) {
+    var key = i + "#" + si, id = B[i].person, it = P[id].siblings[si], owner = P[id].full || P[id].name;
+    current = key;
+    Object.keys(nodes).forEach(function (k) { nodes[k].classList.toggle("sel", k === key); });
+    detail.innerHTML = '<div class="d-top"><div><div class="d-rel">Brother or sister of ' + esc(owner) + '</div>' +
+      '<div class="name-main">' + esc(it.name) + '</div></div><div class="d-badges">' + (it.years ? '<span class="life">' + esc(it.years) + '</span>' : '') +
+      (it.half ? '<span class="chip lead">half-sibling</span>' : '') + (it.possible ? '<span class="chip strong">possible</span>' : '') + '</div></div>' +
+      '<p>' + cited(it.text || "") + '</p>' +
+      (it.possible ? '<p class="sib-note">Marked possible: the link to this family is a deduction or rests on a compiled tree.</p>' : '') +
+      '<button class="link" type="button" id="detail-back">Show ' + esc(owner) + '</button>';
+    document.getElementById("detail-back").addEventListener("click", function () { select(id); });
+  }
+  // box: which placement of a person seen on more than one path (pedigree collapse); defaults to the first
+  function select(id, box) {
+    var ids = placements.get(id) || [];
+    box = box != null && ids.indexOf(+box) >= 0 ? +box : ids[0];
+    current = id; currentBox = box;
+    Object.keys(nodes).forEach(function (k) { nodes[k].classList.toggle("sel", B[k] && B[k].person === id); });
     var p = P[id];
+    markPath(box != null ? pathSteps(box).map(function (s) { return s.index; }) : []);
     detail.innerHTML = personHead(id) + '<p>' + cited(p.text || "") + '</p>' +
       '<div class="sib-h">Brothers and sisters</div>' + sibBlock(p) +
       '<button class="link" type="button" id="detail-go">See this person in the records</button>';
+    detail.querySelectorAll('.proof-path button[data-box="' + box + '"]').forEach(function (b) { b.classList.add("on"); });
     document.getElementById("detail-go").addEventListener("click", function () {
       show("records");
       var t = document.getElementById("rec-" + id);
@@ -389,22 +546,43 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
   head += '<div class="legend"><span><span class="chip ok">Confirmed</span> a primary record states the link</span>' +
     '<span><span class="chip strong">Strong</span> several sources agree, no single record states it</span>' +
     '<span><span class="chip lead">Lead</span> compiled tree, family memory or a single indirect source</span></div>' +
-    '<p class="cite-key"><span class="cite">Dotted-underlined statements</span> open the record they come from, in a new tab. <span class="fam">per family</span> marks what the family remembers and no record found so far states.' +
+    '<p class="cite-key"><span class="cite">Dotted-underlined statements</span> open the record they come from, in a new tab.' + (Object.keys(SRC).some(function (k) { return SRC[k].file; }) ? ' <span class="cite saved">Statements like this</span> open the copy saved with this page.' : '') + ' <span class="fam">per family</span> marks what the family remembers and no record found so far states.' +
     (T.access_notes && T.access_notes.length ? " " + T.access_notes.map(esc).join(" ") : "") + '</p>';
   document.getElementById("head").innerHTML = head;
   document.getElementById("tree-key").innerHTML =
     (hl !== "none" ? '<span><span class="swatch"></span>' + esc(T.highlight_label || (hl === "maternal" ? "Maternal line" : "Surname line")) + '</span>' : '') +
     '<span class="chip ok">Confirmed</span><span class="chip strong">Strong</span><span class="chip lead">Lead</span>' +
     '<span><span class="plus-key">+</span>brothers and sisters</span>' +
-    '<span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/></svg> link not proven</span>';
+    '<span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/></svg> link not proven</span>' +
+    '<span id="ext-key" hidden><span class="box-key"></span>possible brother or sister</span>';
+
+  // ---- Extended toggle ----
+  var extBtn = document.getElementById("ext-btn");
+  var hasSibs = Object.keys(P).some(function (k) { return P[k].siblings && P[k].siblings.length && !P[k].living; });
+  if (!hasSibs) extBtn.hidden = true;
+  function setExtended(on) {
+    EXT = !!on && hasSibs;
+    extBtn.setAttribute("aria-pressed", EXT ? "true" : "false");
+    document.getElementById("ext-key").hidden = !EXT;
+    try { localStorage.setItem("family-tree-extended", EXT ? "1" : "0"); } catch (e) {}
+    render();
+    if (current) { var hash = String(current).indexOf("#"); if (hash < 0) select(current, currentBox); else if (EXT) selectSib(+current.slice(0, hash), +current.slice(hash + 1)); else select(B[+current.slice(0, hash)].person); }
+  }
+  var extStart = false;
+  try { extStart = localStorage.getItem("family-tree-extended") === "1"; } catch (e) {}
+  if (/[#&]extended\b/.test(location.hash)) extStart = true;
+  EXT = extStart && hasSibs;
+  extBtn.setAttribute("aria-pressed", EXT ? "true" : "false");
+  document.getElementById("ext-key").hidden = !EXT;
+  render();
 
   // ---- records tab ----
   var rec = '<section><h2>Generation by generation</h2><p class="section-note">Everything known about each person, with the record behind every statement.</p>';
   for (var gg = 1; gg <= MAXG; gg++) {
     var ids = order.filter(function (k) { return G[k] === gg; }).sort(function (a, b) { return X[a] - X[b]; });
     if (!ids.length) continue;
-    rec += '<div class="gen-block"><h3>' + esc(genLabel(gg)) + '</h3>' + ids.map(function (id) {
-      var p = P[id];
+    rec += '<div class="gen-block"><h3>' + esc(genLabel(gg)) + '</h3>' + ids.map(function (i) {
+      var id = B[i].person, p = P[id];
       return '<article class="card' + (p.living ? " living" : "") + '" id="rec-' + esc(id) + '">' + personHead(id) + '<p>' + cited(p.text || "") + '</p>' +
         (p.siblings && p.siblings.length ? '<div class="sib-h">Brothers and sisters</div>' + sibList(p) : '') + '</article>';
     }).join("") + '</div>';
@@ -424,7 +602,7 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
     rec += '<section><h2>Sources</h2><p class="section-note">Every record cited on this page.</p>' + Object.keys(groups).sort().map(function (kind) {
       return '<div class="src-group">' + esc(kind) + '</div><ul class="sources">' + groups[kind].map(function (k) {
         var s = SRC[k];
-        return '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>' + (s.access ? ' <span class="used">· ' + esc(s.access) + '</span>' : '') + '</li>';
+        return '<li><a href="' + esc(s.file || s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>' + (s.file && s.url ? ' <span class="used">· saved copy; <a href="' + esc(s.url) + '" target="_blank" rel="noopener">online original</a></span>' : '') + (s.access ? ' <span class="used">· ' + esc(s.access) + '</span>' : '') + '</li>';
       }).join("") + '</ul>';
     }).join("") + '</section>';
   }
@@ -439,7 +617,7 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
   function centreTree() {
     requestAnimationFrame(function () {
       var w = svg.getBoundingClientRect().width;
-      if (w > scroller.clientWidth) scroller.scrollLeft = ((X[T.root] - VX) / VW) * w - scroller.clientWidth / 2;
+      if (w > scroller.clientWidth) scroller.scrollLeft = ((X[0] - VX) / VW) * w - scroller.clientWidth / 2;
     });
   }
   function show(name) {
@@ -447,8 +625,16 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
     try { localStorage.setItem("family-tree-tab", name); } catch (e) {}
     if (name === "tree") centreTree();
   }
+  // a step in a "What proves this" path, in the detail panel or a Records card: show that person on that path in the tree
+  document.addEventListener("click", function (ev) {
+    var btn = ev.target.closest && ev.target.closest(".proof-path button[data-person]");
+    if (!btn) return;
+    select(btn.getAttribute("data-person"), +btn.getAttribute("data-box"));
+    if (panels.tree.hidden) { show("tree"); detail.scrollIntoView({ block: "nearest" }); }
+  });
   tabs.tree.addEventListener("click", function () { show("tree"); });
   tabs.records.addEventListener("click", function () { show("records"); });
+  extBtn.addEventListener("click", function () { setExtended(!EXT); if (!panels.tree.hidden) centreTree(); });
   document.querySelector(".tabs").addEventListener("keydown", function (e) {
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") { var next = tabs.tree.getAttribute("aria-selected") === "true" ? "records" : "tree"; show(next); tabs[next].focus(); }
   });
@@ -456,7 +642,7 @@ a.cite:hover { color: var(--accent); text-decoration-style: solid; }
   if (location.hash === "#records") start = "records";
   else if (location.hash !== "#tree") { try { if (localStorage.getItem("family-tree-tab") === "records") start = "records"; } catch (e) {} }
   // open on T.start; otherwise on the first person up the highlighted line who is not living (living boxes have little to show)
-  var first = T.start;
+  var first = placements.has(T.start) ? T.start : null;
   if (!first) { first = T.root; for (var u = T.root; u && P[u] && P[u].living; ) { var nx = P[u].father || P[u].mother; if (!nx || !P[nx]) break; u = nx; first = u; } }
   select(first);
   show(start);

@@ -4,7 +4,7 @@
 usage: python3 build_tree.py tree.json out.html [--template path/to/template.html] [--plan]
 
 Errors (the page is not written): missing parents, broken source keys, bad status values,
-people who appear twice in the ancestry. Warnings (the page is written): uncited text,
+ancestry cycles, unsupported grades. Warnings (the page is written): uncited text,
 unused sources, things that look like private data, names too long for a box, deceased
 people with no status.
 
@@ -14,18 +14,25 @@ names the link holding them back. tree.json keeps their own grade, so they rise 
 link once it is confirmed.
 
 --plan also prints the next round's targets: the weak links that hold back the most people,
-then the frontier (ancestors whose parents are still unknown), marked "climb" or "confirm".
+the frontier (ancestors whose parents are still unknown), unassessed parent edges, and
+regional guide hints from places in the tree.
 """
 import argparse, json, re, sys
+from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 from urllib.parse import quote, urlsplit, urlunsplit
+from evidence import PARENTS, RANK, edge_grade, profile_records, validate_claims
 
 HERE = Path(__file__).resolve().parent
-STATUSES = {'ok', 'strong', 'lead'}
-RANK = {'lead': 1, 'strong': 2, 'ok': 3}
 GRADE = {'ok': 'Confirmed', 'strong': 'Strong', 'lead': 'Lead'}
 LINK = re.compile(r'\]\(([^)\s]+)\)')
 ALSO = re.compile(r'<<([A-Za-z0-9_,]+)>>')
+GUIDES = [
+    (re.compile(r'(?i)prague|praha|bohem|morav|czech|mn[ií]šek|drahel|hostou|he[rř]man|terez|theresienstadt'),
+     'references/czech-lands.md'),
+    (re.compile(r'(?i)\bital|ferrara|florence|firenze|livorno|trieste|antenati|cdec\b'),
+     'references/italy.md'),
+]
 PRIVATE = [
     (re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+'), 'an email address'),
     (re.compile(r'(?<!\d)(?:\+|00)?\d[\d \-]{8,}\d(?!\d)'), 'a phone or ID number'),
@@ -50,6 +57,8 @@ def texts(t):
     for i, f in enumerate(t.get('facts', [])): yield 'facts[%d]' % i, f.get('text', '')
     for pid, p in t['people'].items():
         yield pid, p.get('text', '')
+        for key, claim in p.get('claims', {}).items():
+            yield f'{pid}.claims.{key}', claim['text']
         if p.get('siblings_note'): yield pid + '.siblings_note', p['siblings_note']
         for i, s in enumerate(p.get('siblings', [])): yield '%s.siblings[%d]' % (pid, i), s.get('text', '')
     for i, q in enumerate(t.get('questions', [])): yield 'questions[%d]' % i, q.get('q', '') + ' ' + q.get('detail', '')
@@ -68,39 +77,53 @@ def own_grade(p, pid, root):
     return p['status'] if p.get('status') in RANK else 'lead'
 
 
-def grade_caps(P, root):
-    """For each ancestor of root: the highest grade their place in the tree allows, and why.
+def ancestry(people, root):
+    """One chart placement per path; one planning target per canonical person."""
+    graph = {k: [p[r] for r in PARENTS if p.get(r)] for k, p in people.items()}
+    try:
+        TopologicalSorter(graph).prepare()
+    except CycleError as exc:
+        raise ValueError('ancestry cycle: ' + ' -> '.join(exc.args[1])) from exc
 
-    A grade says this is the right person in the right place in the tree, and that place is
-    reached through everyone between them and the starting person. So nobody can be above the
-    weakest person on that path, and a link marked "uncertain" holds everyone above it at
-    Strong. The starting person and living people are not graded and don't lower the cap.
-    Returns {pid: (cap, holder, reason)}; holder is None when nothing below holds them back.
-    """
-    caps, stack = {}, [(root, 'ok', None, '')]
-    while stack:
-        pid, cap, by, why = stack.pop()
-        if pid in caps or pid not in P:
-            continue
-        caps[pid] = (cap, by, why)
-        p, up = P[pid], (cap, by, why)
+    placements = [dict(person=root, generation=1)]
+    caps, gens = {}, {}
+    for i, box in enumerate(placements):
+        # A small, highly intermarried DAG can expand to billions of placements.
+        if len(placements) > 20000:
+            raise ValueError('over 20000 chart placements; select a smaller branch')
+        pid, gen = box['person'], box['generation']
+        p = people[pid]
+        gens.setdefault(pid, gen)  # breadth first: nearest generation
+        cap = box.get('cap', 'ok')
+        by, why = box.get('by'), box.get('why', '')
+        if pid not in caps or RANK[cap] > RANK[caps[pid][0]]:
+            caps[pid] = (cap, by, why)
         st = own_grade(p, pid, root)
-        if st and RANK[st] < RANK[up[0]]:
-            up = (st, pid, 'graded ' + GRADE[st])
-        if p.get('link') == 'uncertain' and RANK[up[0]] > RANK['strong']:
-            up = ('strong', pid, 'whose link to their parents is not proven')
-        for r in ('father', 'mother'):
-            if p.get(r):
-                stack.append((p[r],) + up)
-    return caps
+        if st and RANK[st] < RANK[cap]:
+            cap, by, why = st, pid, 'graded ' + GRADE[st]
+        if st:
+            box['status'] = cap
+        for role in PARENTS:
+            if not p.get(role):
+                continue
+            edge = edge_grade(p, role)
+            parent = dict(person=p[role], generation=gen + 1, child=i,
+                          cap=cap, by=by, why=why, edge=edge)
+            if RANK[edge] < RANK[cap]:
+                parent.update(cap=edge, by=pid, why=f'{role} link graded {GRADE[edge]}')
+            box[role] = len(placements)
+            placements.append(parent)
+    return placements, gens, caps
 
 
 def plan(P, root, gens, caps, own, held):
-    """The next round's targets: the weak links that hold back the most people, then the frontier."""
+    """The next round's targets: weak links, frontier, unassessed edges, regional guides."""
     weak = []
     for pid, ids in held.items():
-        unc = P[pid].get('link') == 'uncertain'
-        what = GRADE[own[pid]] + (', link to parents not proven' if unc else '')
+        what = GRADE.get(own[pid], 'ungraded')
+        weak_roles = [r for r in PARENTS if P[pid].get(r) and edge_grade(P[pid], r) != 'ok']
+        if weak_roles:
+            what += ', check ' + ' and '.join(weak_roles)
         weak.append((-len(ids), gens[pid], pid, what))
     print('\nPLAN: weak links, holding back the most people first')
     for neg, g, pid, what in sorted(weak)[:12]:
@@ -132,6 +155,44 @@ def plan(P, root, gens, caps, own, held):
     if len(front) > 20:
         print('  ... and %d more' % (len(front) - 20))
 
+    print('PLAN: parent edges without a Confirmed claim (grade each side)')
+    edges = []
+    for pid, g in gens.items():
+        p = P[pid]
+        if p.get('living') or pid == root:
+            continue
+        for role in PARENTS:
+            if not p.get(role):
+                continue
+            grade = edge_grade(p, role)
+            claimed = any(c.get('type') == role for c in p.get('claims', {}).values()
+                          if isinstance(c, dict))
+            if grade == 'ok' and claimed:
+                continue
+            edges.append((RANK[grade], g, pid, role, GRADE[grade],
+                          'no claim' if not claimed else 'claim is ' + GRADE[grade]))
+    for _, g, pid, role, grade, note in sorted(edges)[:20]:
+        print('  gen %-2d %-16s %-8s %-10s (%s)' % (g, pid, role, grade, note))
+    if len(edges) > 20:
+        print('  ... and %d more' % (len(edges) - 20))
+    if not edges:
+        print('  none: every known parent edge has a Confirmed claim')
+
+    print('PLAN: regional guides matching places in this tree')
+    hits = {}
+    for pid, p in P.items():
+        blob = ' '.join(str(p.get(f) or '') for f in ('place', 'when', 'text', 'name', 'full'))
+        for rx, guide in GUIDES:
+            if rx.search(blob):
+                hits.setdefault(guide, set()).add(pid)
+    if not hits:
+        print('  none matched; still read references/sources.md and recording-evidence.md')
+    for guide, ids in sorted(hits.items()):
+        sample = ', '.join(sorted(ids)[:8])
+        more = '' if len(ids) <= 8 else ' … +%d' % (len(ids) - 8)
+        print('  %s  (%d people: %s%s)' % (guide, len(ids), sample, more))
+    print('PLAN: for every cited record, keep a source note (references/recording-evidence.md)')
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -145,31 +206,41 @@ def main():
     for k in ('title', 'root', 'people'):
         if not t.get(k): errors.append('missing top-level "%s"' % k)
     if t.get('root') and t['root'] not in P: errors.append('root "%s" is not in people' % t['root'])
-    if errors: sys.exit('\n'.join('ERROR ' + e for e in errors))
+    if errors:
+        print('\n'.join('ERROR ' + e for e in errors))
+        sys.exit(1)
 
     for k, s in SRC.items():
         if not re.fullmatch(r'[A-Za-z0-9_]+', k): errors.append('source key "%s": use letters, digits and _ only' % k)
-        if not s.get('url', '').startswith('http'): errors.append('source %s has no http(s) url' % k)
+        if not (s.get('url', '').startswith('http') or s.get('file')):
+            errors.append('source %s has no http(s) url or local file' % k)
+        if s.get('file') and not (Path(a.tree).parent / s['file']).is_file():
+            errors.append('source %s: file %s not found' % (k, s['file']))
         if not s.get('title'): errors.append('source %s has no title' % k)
-        s['url'] = norm_url(s.get('url', ''))
+        if s.get('url'): s['url'] = norm_url(s['url'])
 
-    # ancestry: every parent exists, nobody appears twice, everybody connects to the root
-    seen, stack, twice = {}, [(t['root'], 1)], set()
-    while stack:
-        pid, g = stack.pop()
-        if pid in seen: twice.add(pid); continue
-        seen[pid] = g
-        for r in ('father', 'mother'):
-            q = P[pid].get(r)
-            if not q: continue
-            if q not in P: errors.append('%s.%s = "%s", who is not in people' % (pid, r, q)); continue
-            stack.append((q, g + 1))
-    for pid in sorted(twice):
-        errors.append('%s appears more than once in the ancestry (pedigree collapse). Keep one placement and explain the other in text.' % pid)
+    used = set()
+    for pid, p in P.items():
+        for role in PARENTS:
+            q = p.get(role)
+            if q and q not in P:
+                errors.append(f'{pid}.{role} = "{q}", who is not in people')
+        if p.get('father') and p.get('father') == p.get('mother'):
+            errors.append(f'{pid}: father and mother are the same person')
+        used.update(validate_claims(pid, p, SRC, errors))
+        if p.get('living') and p.get('claims'):
+            errors.append(f'{pid}: keep claims about living people in private research notes')
+    if errors:
+        print('\n'.join('ERROR ' + e for e in errors))
+        sys.exit(1)
+    try:
+        t['placements'], seen, caps = ancestry(P, t['root'])
+    except ValueError as exc:
+        print('ERROR ' + str(exc))
+        sys.exit(1)
     for pid in P:
         if pid not in seen: warns.append('%s is not an ancestor of the root, so it is not drawn' % pid)
 
-    used = set()
     for where, s in texts(t):
         for k in LINK.findall(s):
             if k.startswith('http'): continue
@@ -188,22 +259,28 @@ def main():
 
     for pid, p in P.items():
         if not p.get('name'): errors.append('%s has no name' % pid)
-        if p.get('status') and p['status'] not in STATUSES: errors.append('%s.status "%s" must be ok, strong or lead' % (pid, p['status']))
+        if p.get('status') and p['status'] not in RANK: errors.append('%s.status "%s" must be ok, strong or lead' % (pid, p['status']))
         if len(p.get('name', '')) > 22: warns.append('%s: box name "%s" is long; put the full form in "full"' % (pid, p['name']))
         txt = p.get('text', '')
-        if not p.get('living') and not LINK.search(txt) and '{family}' not in txt:
+        if not p.get('living') and not LINK.search(txt) and '{family}' not in txt and not p.get('claims'):
             warns.append('%s has no citation and no {family} tag' % pid)
         if p.get('living'):
             extra = [f for f in ('place', 'when', 'siblings', 'status') if p.get(f)]
             if extra: warns.append('%s is living but has %s; living people show only a name and, at most, a birth year' % (pid, ', '.join(extra)))
             if LINK.search(txt): warns.append('%s is living but has cited text; keep living people\'s text to a line' % pid)
-        if p.get('status') == 'ok' and not LINK.search(txt):
-            errors.append('%s is "ok" (Confirmed) but cites no record' % pid)
+        if p.get('status') in ('ok', 'strong'):
+            keys = set(LINK.findall(txt))
+            for group in ALSO.findall(txt):
+                keys.update(group.split(','))
+            records = profile_records(p, keys, SRC)
+            if not records:
+                errors.append(f"{pid}: {GRADE[p['status']]} needs a non-compiled record")
+            elif p['status'] == 'strong' and len(records) < 2:
+                warns.append(f'{pid}: review Strong grade; fewer than two independent records cited')
         p['text'] = fix_links(txt)
         for s in p.get('siblings', []): s['text'] = fix_links(s.get('text', ''))
 
     # grades: nobody is shown above the weakest link between them and the starting person
-    caps = grade_caps(P, t['root']) if not twice else {}
     own = {pid: own_grade(P[pid], pid, t['root']) for pid in caps}
     held = {}
     for pid in sorted(caps, key=lambda q: (seen.get(q, 0), q)):
@@ -215,19 +292,18 @@ def main():
         if st and RANK[st] > RANK[cap]:
             held.setdefault(by, []).append(pid)
             p['status'] = cap
-            p['text'] = (p.get('text', '') + '\n' if p.get('text') else '') + (
-                'Shown as %s because the link to the family runs through %s, %s. Their own records alone would make them %s.'
-                % (GRADE[cap], P[by].get('name', by), why, GRADE[st]))
+            p['own_status'] = st
 
     for e in errors: print('ERROR', e)
     for w in warns: print('warn ', w)
-    for by, ids in held.items():
-        cap, _, why = caps[ids[0]]
+    groups = {}
+    for ids in held.values():
+        for pid in ids:
+            groups.setdefault(caps[pid], []).append(pid)
+    for (cap, by, why), ids in groups.items():
         print('held  %s (%s) holds back %d %s, shown at %s: %s' % (by, why, len(ids), 'person' if len(ids) == 1 else 'people',
                                                                GRADE[cap], ', '.join(ids)))
-    if a.plan and twice:
-        print('\nPLAN: skipped; first fix the people who appear twice in the ancestry')
-    if a.plan and caps:
+    if a.plan:
         plan(P, t['root'], seen, caps, own, held)
     if errors: sys.exit(1)
 
@@ -236,10 +312,11 @@ def main():
     html = html.replace('/*TREE_DATA*/', 'var TREE = ' + data + ';', 1)
     html = html.replace('{{TITLE}}', t['title'].replace('&', '&amp;').replace('<', '&lt;'), 1)
     Path(a.out).write_text(html, encoding='utf-8')
-    st = {k: sum(1 for p in P.values() if p.get('status') == k) for k in ('ok', 'strong', 'lead')}
-    links = sum(len(LINK.findall(s)) for _, s in texts(t))
+    st = {k: sum(P[pid].get('status') == k for pid in seen) for k in RANK}
+    links = sum(len(LINK.findall(s)) for _, s in texts(t)) + sum(
+        len(c.get('sources', [])) for p in P.values() for c in p.get('claims', {}).values())
     print('wrote %s: %d people, %d generations, %d confirmed / %d strong / %d lead, %d citations, %d sources'
-          % (a.out, len(seen), max(seen.values()), st['ok'], st['strong'], st['lead'], links, len(SRC)))
+          % (a.out, len(seen), t['placements'][-1]['generation'], st['ok'], st['strong'], st['lead'], links, len(SRC)))
 
 
 if __name__ == '__main__':

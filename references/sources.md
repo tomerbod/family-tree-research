@@ -15,6 +15,8 @@
 
 Site features and URLs change. If a site's interface has moved on, look for its current equivalent, and update this file.
 
+Detailed guides: [Italy](italy.md), [Czech lands and Austro-Hungarian military records](czech-lands.md), and [recording evidence and checking citations](recording-evidence.md).
+
 ## 1. Before searching: what records exist for this place and period
 
 For each ancestral town, find out which country and administrative district it belonged to in each period, and therefore which archive holds its records. Then check which of those records survive.
@@ -109,7 +111,8 @@ The user creates the accounts and logs in; you then work in your own tabs (see `
   - **JRI-Poland**, for Jewish vital records;
   - **Geneteka**, an index by the Polish Genealogical Society;
   - **szukajwarchiwach.gov.pl**, where the state archives post images.
-- **Hungary, Slovakia, Czech lands**: FamilySearch has Jewish and civil registers from the 1840s onward, and civil registration from 1895. Pressburg/Bratislava, Vienna and Prague have rich community records. German-language entries name the parents and the house number.
+- **Hungary and Slovakia**: use FamilySearch's place catalogue for Jewish and civil registers; check the historical jurisdiction, collection dates and gaps for the particular town. German-language entries can name parents and house numbers.
+- **Czech lands**: the National Archives' HBMa Jewish registers, regional archives, military records and newspapers provide routes beyond FamilySearch. See the [detailed guide](czech-lands.md) for navigation, record references and limits on negative searches. Do not apply another jurisdiction's civil-registration start date to a Czech locality.
 - **Austria**: GenTeam (free login) has indexes of the Vienna Jewish community's registers and others. The Vienna Jewish community (IKG Wien) answers record requests. Lehmann's annual address books for Vienna are digitised by the Vienna City Library.
 - **Germany**:
   - **Civil registers** from 1876 (1874 in Prussia), held by local registry offices and, for older years, by city and state archives. Many are on Ancestry.
@@ -171,7 +174,8 @@ The method is the same: find which records name parents in that country and peri
 - **UK**: FreeBMD (an index of births, marriages and deaths from 1837), FreeCEN (censuses), and the GRO's indexes, which give mothers' maiden names.
 - **South Africa**: FamilySearch has civil and church records; eGGSA has gravestone photos and transcriptions.
 - **Australia**: Trove (newspapers), and the states' indexes of births, deaths and marriages.
-- **Latin America, Spain, Italy**: FamilySearch is the main free source for civil and parish registers.
+- **Italy**: Antenati, CDEC's family collections and newspapers, and state/community archives complement FamilySearch. See the [detailed guide](italy.md), including Florence and Ferrara inventories and household records.
+- **Latin America, Spain**: FamilySearch is the main free source for civil and parish registers.
 
 ## 9. Books and newspapers
 
@@ -194,6 +198,8 @@ Log each request in `research-log.md`: the date, the archive, what was asked and
 ## 11. Citing: link to the record, not to a search
 
 The reader should land on the record itself.
+
+Use [recording-evidence.md](recording-evidence.md) for source notes, excerpts with headings, separate scan/PDF/printed page numbers, and checks that the opened record supports the claim. A working HTTP link alone does not verify evidence.
 
 | Site | Cite this kind of page |
 |---|---|

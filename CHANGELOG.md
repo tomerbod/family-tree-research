@@ -1,5 +1,27 @@
 # Changes
 
+## 18.12.2026
+Visual proof chains .
+- Selecting a person shows a **What proves this** block: each ancestry path as clickable steps, edge grades on weak links, held-back explanations when `own_status` differs from the path grade, and claim-level evidence with source links. The matching path is highlighted on the chart.
+- Clicking one copy of a shared ancestor highlights that copy's own path, not the first one found. Steps in a proof path work in the Records cards too: they switch to the tree and select that person on that path.
+- `check_page.mjs` clicks every copy of each shared ancestor and a Records proof step, and fails when the wrong path lights up. `assets/test-pedigree-collapse.json` is a fictional cousin-marriage tree to run it on.
+
+## 18.12.2026
+Presentation: Extended sibling view and bilingual tree boxes.
+- Extended view: a button on the tree also draws each ancestor's brothers and sisters as boxes beside them (on the left for men, on the right for everyone else), dashed when `possible`. Selecting one shows their details. The choice is remembered in the browser (`family-tree-extended` in localStorage), and `#extended` in the page address turns it on. The button is hidden when no one has siblings. `check_page.mjs` also checks that no boxes overlap in this view.
+- Second-script names in the tree: a person's `alt` name is drawn under their name in the tree box, not only in the details. Boxes grow one row only in trees that use `alt`.
+
+## 18.12.2026
+Evidence model, pedigree collapse, regional guides, and saved evidence .
+- Shared ancestors are valid: `build_tree.py` keeps one id per person, repeats chart placements per path, and still rejects real ancestry cycles.
+- Optional structured `claims` for parent links and other facts, with independent-source checks (`scripts/evidence.py`).
+- Path grades can differ by edge (`father` / `mother` claims, or `"link": "uncertain"`). Held-back people keep `own_status`.
+- Strong / Confirmed profiles need a non-compiled record; Strong with only `{family}` fails the build.
+- `make_share.py` holds back anyone without a clear death year, not only those born in the last 100 years.
+- `--plan` no longer crashes when an ungraded person (for example the starting person) caps a path; it also lists unassessed parent edges and regional guide hints.
+- Added source guides for Italy and the Czech lands (`references/italy.md`, `references/czech-lands.md`), plus source-note guidance (`references/recording-evidence.md`).
+- Saved evidence: a source can have `"file": "evidence/<name>"` next to `url`. Citations open the saved copy; the build fails if the file is missing. Records are saved by default as they are read.
+
 ## 21.11.2026
 Families from North Africa and the Middle East, after a reader pointed out that the skill assumed Eastern European roots.
 - The first questions ask where each line lived before anything else, and ask for names in the languages the family actually used (French or Arabic as well as Yiddish or Russian).

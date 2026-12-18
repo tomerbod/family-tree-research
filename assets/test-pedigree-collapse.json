@@ -1,0 +1,66 @@
+{
+  "title": "Fictional cousin marriage",
+  "root": "root",
+  "start": "sharedg",
+  "people": {
+    "root": {
+      "name": "root",
+      "status": "ok",
+      "text": "[Synthetic source](REC)",
+      "father": "father",
+      "mother": "mother"
+    },
+    "father": {
+      "name": "father",
+      "status": "ok",
+      "text": "[Synthetic source](REC)",
+      "father": "pgf"
+    },
+    "mother": {
+      "name": "mother",
+      "status": "ok",
+      "text": "[Synthetic source](REC)",
+      "father": "mgf"
+    },
+    "pgf": {
+      "name": "pgf",
+      "status": "ok",
+      "text": "[Synthetic source](REC)",
+      "father": "sharedg",
+      "mother": "sharedm",
+      "claims": {
+        "father_lead": {
+          "type": "father",
+          "parent": "sharedg",
+          "text": "Uncertain parent",
+          "status": "lead",
+          "family": true
+        }
+      }
+    },
+    "mgf": {
+      "name": "mgf",
+      "status": "ok",
+      "text": "[Synthetic source](REC)",
+      "father": "sharedg",
+      "mother": "sharedm"
+    },
+    "sharedg": {
+      "name": "sharedg",
+      "status": "ok",
+      "text": "[Synthetic source](REC)"
+    },
+    "sharedm": {
+      "name": "sharedm",
+      "status": "ok",
+      "text": "[Synthetic source](REC)"
+    }
+  },
+  "sources": {
+    "REC": {
+      "title": "Fictional original record",
+      "url": "https://example.org/record",
+      "kind": "Civil and religious registers"
+    }
+  }
+}

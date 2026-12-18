@@ -15,7 +15,8 @@ Each rule comes with its reason, so you can apply it sensibly in cases it doesn'
 
 - **Cite or label everything.** Every statement about a person is either a link to its source, or tagged `{family}` as family memory, or worded plainly as your own deduction ("so … by deduction"). The reader must always be able to tell which of the three it is.
 - **Keep the three grades apart.** **Confirmed** means a primary record states the link. **Strong** means several independent sources agree, but no single record states the link. **Lead** means a compiled tree, family memory or one indirect source. Online trees (Geni, MyHeritage, FamilySearch Family Tree, Ancestry) never make anything Confirmed, however many of them agree, because they usually copy each other. See `references/evidence.md`.
-- **A grade covers the person's place in the tree.** Nobody is more certain than the weakest person between them and the starting person, however well documented they are. Grade each person on their own records; `build_tree.py` shows anyone above a weaker link at that link's grade and says why on the page.
+- **A grade covers the person's place in the tree.** Nobody is more certain than the weakest person between them and the starting person, however well documented they are. Grade each person on their own records; `build_tree.py` shows anyone above a weaker link at that link's grade and says why on the page. When two lines meet again (cousin marriage), keep one id and both edges; grade each path on its own bottleneck. Reject only real cycles.
+- **Prefer structured claims for contested links.** Use `claims` in `tree.json` for father/mother (and other) assessments with their own grade and source keys, so a weak mother does not silently weaken a proven father. See `references/tree-json.md`.
 - **Open the record yourself before you upgrade a link.** Search indexes, AI transcriptions and subagents all misread. Someone with the same name but a different wife is the classic trap. Quote the record's own words in the text.
 - **Work in rounds, and check separately.** Depth comes from repeated rounds, each aimed at what the last one left open, not from one long search. Checking comes from someone other than the researcher: the scripts check what can be checked mechanically, and before each version a reviewer subagent tries to disprove the rest.
 - **Protect the living.** For people who may still be alive, use only archival and published records. Never put current addresses, phone numbers, ID or passport numbers, or scans of identity documents on the page; describe such a document in words instead. Mark these people `living`: their box shows the name and, at most, a birth year, with no place, life details or siblings. `build_tree.py` warns about anything more.
@@ -50,6 +51,7 @@ research-log.md      running notes: findings, conflicts, searched-not-found, ide
 versions/vN.html     every published version, plus tree-vN.json
 agents/<branch>/     each subagent's brief.md and results.json
 docs/                documents the family shares, and text you extract from them
+evidence/            a saved copy of every record cited, named <site>-<record>-<year>_<Name>_<Place>.<ext>
 NEEDS_TICK.txt       one line per item waiting for the user: time, tab id, URL, what is needed
 ```
 
@@ -139,8 +141,10 @@ The records that name parents are the stepping stones:
 For each finding, before it goes on the page:
 
 - Open the record (the image if there is one) and read it yourself. Note the exact words, the date, the place, and who else is named.
+- Keep a source note keyed to its source ID, with the archival reference, exact page/image/entry, source layer actually read and access limits. If using an excerpt, preserve its headings and context and record how it was made. Reopen the citation to check both the destination and the claim it supports; see `references/recording-evidence.md`.
+- Save a copy of every record you cite in `evidence/` as you read it, without asking: the image at full resolution where the site offers it, otherwise a PDF or screenshot of the page. Set the source's `file` to it (`references/tree-json.md`, "Sources"). Links break and sites change; the saved copy keeps the proof. Where a site's terms forbid saving, keep the `url` only and say so in `research-log.md`. Never save identity documents of people who may be alive.
 - Check that it fits: age, place, spouse, other children. One mismatch is a reason to keep it as a Lead and say why.
-- Grade the person: Confirmed, Strong or Lead. Grade the line to their parents too: set `"link": "uncertain"` on the child when that link is not proven, and the chart draws it dashed.
+- Grade the person: Confirmed, Strong or Lead. Grade the line to their parents too: set `"link": "uncertain"` on the child when that link is not proven, or prefer a `father` / `mother` claim, and the chart draws weak edges dashed.
 - Grade each person on their own records, and let `build_tree.py` apply the weakest-link rule. A rabbi written about in newspapers and books keeps his own grade, Confirmed, in `tree.json`; if his only link to the user runs through a granddaughter graded Strong, the page shows him as Strong and says why. Don't lower his `status` by hand, or he won't rise when a record confirms her.
 - A Confirmed link needs every conflicting record explained. While a conflict about the link itself is unresolved, the person is Strong.
 - If records disagree with each other or with the family, say so in the text and give both. Don't silently pick one.
@@ -170,12 +174,19 @@ It writes `agents/review/review-vN.json`. Check each finding yourself before cha
 ```bash
 S=<this skill's folder>/scripts
 python3 $S/build_tree.py tree.json family-tree.html      # validates the data and builds the page (--plan: next round's targets)
-node $S/check_page.mjs family-tree.html shot.png          # JS errors, overlapping boxes, phone width; screenshot
+node $S/check_page.mjs family-tree.html shot.png          # JS errors, overlapping boxes, phone width, path clicks; screenshot
 python3 $S/check_links.py tree.json                       # broken links (BLOCKED usually means "works in a browser")
 cp family-tree.html versions/vN.html; cp tree.json versions/tree-vN.json   # N = this version's number
 ```
 
-Fix every ERROR from `build_tree.py`. Read its `held` lines: each names a weak link and the people it holds back at a lower grade. Those links are the next round's first targets; never raise one without a record. Read the warnings: uncited people and possible private data matter. `check_page.mjs` writes three screenshots (the tree, the Records tab, and phone width); look at all three.
+Fix every ERROR from `build_tree.py`. Read its `held` lines: each names a weak link and the people it holds back at a lower grade. Those links are the next round's first targets; never raise one without a record. Read the warnings: uncited people and possible private data matter. `check_page.mjs` writes three screenshots (the tree, the Records tab, and phone width); look at all three. It also clicks every copy of each shared ancestor and a proof step in the Records tab, and fails when the wrong path lights up.
+
+After changing `assets/template.html` or `build_tree.py`, also check the two fictional trees: the example, and a cousin marriage in which two ancestors appear twice. The example has no shared ancestor, so only the second exercises the path checks.
+
+```bash
+python3 $S/build_tree.py $S/../assets/example-tree.json /tmp/example.html && node $S/check_page.mjs /tmp/example.html
+python3 $S/build_tree.py $S/../assets/test-pedigree-collapse.json /tmp/collapse.html && node $S/check_page.mjs /tmp/collapse.html
+```
 
 Then publish. With the Artifact tool, publish `family-tree.html` and keep republishing the same file path, which keeps the same private URL. Without it, give the user the HTML file. Add a line to `versions` in `tree.json` for each release, so the Changes section tells readers what is new.
 
@@ -247,11 +258,15 @@ If you can't make web requests (on claude.ai without network access, for example
 |---|---|
 | `references/evidence.md` | Grades, proof chains, names, dates, compiled-tree pitfalls. Read it before your first grading. |
 | `references/sources.md` | Where to search, by region and record type; how to request records from archives; how to cite each site. Read it when planning research. |
+| `references/italy.md` | Antenati, CDEC and Italian archival inventories, with Florence and Ferrara research routes. |
+| `references/czech-lands.md` | Czech Jewish registers, regional and military archives, casualty lists and newspaper coverage. |
+| `references/recording-evidence.md` | Source-note template, precise locators and excerpts, claim checks, search coverage and rejected identities. |
 | `references/agents.md` | Subagent brief template (with climbing), `results.json` format, the reviewer brief and `review.json`, a brief for inventorying prior research. |
 | `references/browser.md` | Working in the user's logged-in browser: own tabs, CAPTCHAs, remote-debugging setup. |
 | `references/tree-json.md` | Every field of `tree.json` and its markup. |
 | `assets/template.html` | The page; `build_tree.py` fills it in. |
 | `assets/example-tree.json` | A small fictional tree showing every feature. |
+| `assets/test-pedigree-collapse.json` | A fictional cousin marriage: two ancestors on two paths each. Check the page against it after changing the template. |
 | `scripts/build_tree.py` | Validate `tree.json` and build the page, showing each person at no more than the weakest link below them. `--plan` lists the next round's targets. |
 | `scripts/check_page.mjs` | Headless-Chrome check and screenshot (Node 22+). |
 | `scripts/check_links.py` | Link check. |

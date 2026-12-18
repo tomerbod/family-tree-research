@@ -6,8 +6,8 @@ usage: python3 make_share.py tree.json [share.json] [--died ID,ID] [--send EMAIL
 share.json holds only people who are great-grandparents of the starting person or earlier
 (generation 4 and up) and are not living. For each: the names as stored (name, full, alt),
 birth and death years, places, generation, and the links to their records. Nothing else:
-no text or notes, no living people, no contact details. People with no death year who were
-born less than 100 years ago are held back, in case they are still alive; the script lists
+no text or notes, no living people, no contact details. People with no clear death year
+are held back regardless of age or missing dates; the script lists
 them with their IDs, and --died ID,ID includes the ones the user says have died.
 
 The script prints who is in the file, so you can show the user before anything is sent.
@@ -17,6 +17,7 @@ said yes. The service emails EMAIL a confirmation link, and nothing is matched u
 Python standard library only.
 """
 import argparse, datetime, json, re, sys, urllib.error, urllib.request
+from collections import deque
 from pathlib import Path
 
 SERVICE = 'https://ancestors.stararrow.ai'
@@ -30,15 +31,16 @@ EMAIL = re.compile(r'^[^\s@<>()\[\]\\,;:"]+@[^\s@]+\.[A-Za-z]{2,}$')
 
 def generations(tree):
     """Generation of every ancestor of the root: root 1, parents 2, and so on (as build_tree.py counts)."""
-    people, gen, stack = tree.get('people', {}), {}, [(tree.get('root'), 1)]
-    while stack:
-        pid, g = stack.pop()
+    # The closest relationship controls eligibility, not traversal order.
+    people, gen, queue = tree.get('people', {}), {}, deque([(tree.get('root'), 1)])
+    while queue:
+        pid, g = queue.popleft()
         if pid not in people or pid in gen:
             continue
         gen[pid] = g
         for rel in ('father', 'mother'):
             if people[pid].get(rel):
-                stack.append((people[pid][rel], g + 1))
+                queue.append((people[pid][rel], g + 1))
     return gen
 
 
@@ -52,7 +54,8 @@ def years_of(p):
     s = p.get('years') or ''
     if DASH.search(s):
         left, right = DASH.split(s, 1)
-        born, died = first_year(left), first_year(right)
+        born = first_year(left)
+        died = first_year(right) if re.fullmatch(r'\s*\d{4}\s*', right) else None
     else:
         born, died = first_year(s), None
     when = p.get('when') or ''
@@ -60,7 +63,7 @@ def years_of(p):
         m = re.search(r'\bborn\b[^;]*?(\d{4})', when, re.I)
         born = int(m.group(1)) if m else None
     if died is None:
-        m = re.search(r'\b(died|killed|murdered|perished)\b[^;]*?(\d{4})', when, re.I)
+        m = re.search(r'\b(died|killed|murdered|perished)\s+(?:in\s+)?(\d{4})\b(?![?/])', when, re.I)
         died = int(m.group(2)) if m else None
     return born, died
 
@@ -88,8 +91,10 @@ def make_share(tree, confirmed_dead=()):
             closer += 1
             continue
         born, died = years_of(p)
-        if died is None and born is not None and born > this_year - 100 and pid not in confirmed_dead:
-            held.append('%s  %s (born %d, no death year)' % (pid, p.get('name', pid), born))
+        if died and (died > this_year or (born and died < born)):
+            died = None
+        if died is None and pid not in confirmed_dead:
+            held.append('%s  %s (born %s, no clear death year)' % (pid, p.get('name', pid), born or '?'))
             continue
         person = {'generation': g}
         for f in ('name', 'full', 'alt'):
@@ -155,6 +160,8 @@ def main():
         sys.exit('Not made: no person with ID %s in %s.' % (', '.join(unknown), a.tree))
     shared, held, closer, living = make_share(tree, confirmed_dead)
     if not shared:
+        for reason in held:
+            print('Held back:', reason)
         sys.exit('Nothing to share: the tree has no great-grandparents or earlier who have died.')
     share = {'format': 'shared-ancestors/1', 'people': shared}
     out.write_text(json.dumps(share, ensure_ascii=False, indent=1), encoding='utf-8')

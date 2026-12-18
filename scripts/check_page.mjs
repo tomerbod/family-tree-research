@@ -57,6 +57,51 @@ const report = await ev(`(() => {
            records: document.querySelectorAll('#panel-records .card').length, pageScrollsSideways: document.documentElement.scrollWidth > innerWidth + 1 };
 })()`);
 console.log(JSON.stringify(report, null, 1));
+
+// Extended view (brothers and sisters drawn beside each ancestor): no two boxes may overlap
+const extReport = await ev(`(() => {
+  const btn = document.getElementById('ext-btn'); if (!btn || btn.hidden) return null;
+  if (btn.getAttribute('aria-pressed') !== 'true') btn.click();
+  const b = window.__treeLayout.boxes || [], over = [];
+  for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) {
+    const p = b[i], q = b[j];
+    if (p[0] < q[0] + q[2] - 0.5 && q[0] < p[0] + p[2] - 0.5 && p[1] < q[1] + q[3] - 0.5 && q[1] < p[1] + p[3] - 0.5) over.push(i + '/' + j);
+  }
+  return { extended: window.__treeLayout.extended, boxes: b.length, siblingBoxes: document.querySelectorAll('#tree-svg .sbox').length, overlaps: over };
+})()`);
+if (extReport) console.log('extended view:', JSON.stringify(extReport));
+if (shot && extReport) {
+  const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+  fs.writeFileSync(shot.replace(/\.png$/i, '') + '-extended.png', Buffer.from(r.result.data, 'base64'));
+}
+await ev(`(() => { const b = document.getElementById('ext-btn'); if (b && b.getAttribute('aria-pressed') === 'true') b.click(); })()`);
+// Pedigree collapse: clicking each copy of a shared ancestor highlights that copy's own path,
+// and a proof-path step in a Records card selects that person on that path in the tree.
+const interact = await ev(`(() => {
+  const fails = [], byPerson = {};
+  document.querySelectorAll('#tree-svg .node[data-box]').forEach(n => (byPerson[n.dataset.person] = byPerson[n.dataset.person] || []).push(n));
+  const shared = Object.keys(byPerson).filter(k => byPerson[k].length > 1);
+  shared.forEach(person => byPerson[person].forEach(n => {
+    n.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    if (!n.classList.contains('on-path')) fails.push(person + ' box ' + n.dataset.box + ': clicked box not on the highlighted path');
+    byPerson[person].forEach(o => { if (o !== n && o.classList.contains('on-path')) fails.push(person + ' box ' + n.dataset.box + ': another copy (box ' + o.dataset.box + ') highlighted instead'); });
+    const on = document.querySelector('#detail .proof-path button.on');
+    if (on && on.dataset.box !== n.dataset.box) fails.push(person + ' box ' + n.dataset.box + ': detail marks path of box ' + on.dataset.box);
+  }));
+  let recordSteps = 0;
+  const btn = [...document.querySelectorAll('#panel-records .proof-path button[data-person]')].find(b => b.closest('.card') && b.dataset.person !== b.closest('.card').id.slice(4));
+  if (btn) {
+    recordSteps = 1;
+    document.getElementById('tab-records').click();
+    btn.click();
+    const node = document.querySelector('#tree-svg .node[data-box="' + btn.dataset.box + '"]');
+    if (document.getElementById('panel-tree').hidden) fails.push('Records proof step did not switch to the tree');
+    if (!node || !node.classList.contains('sel') || !node.classList.contains('on-path')) fails.push('Records proof step ' + btn.dataset.person + ' did not select box ' + btn.dataset.box);
+    document.getElementById('tab-tree').click();
+  }
+  return { sharedPeople: shared.length, recordSteps, fails };
+})()`);
+console.log('interaction:', JSON.stringify(interact));
 errs.forEach(e => console.log('JS ERROR', String(e).slice(0, 400)));
 
 // phone width: the page itself must not scroll sideways (the tree box scrolls on its own)
@@ -85,5 +130,5 @@ if (shot) {
 ws.close();
 await new Promise(r => { proc.once('exit', r); proc.kill(); setTimeout(r, 3000); });
 try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
-const bad = !report || report.fatal || errs.length || report.overlaps?.length || report.nodes !== report.people || phone;
+const bad = !report || report.fatal || errs.length || report.overlaps?.length || report.nodes !== report.people || phone || extReport?.overlaps?.length || !interact || interact.fails.length;
 process.exit(bad ? 1 : 0);
