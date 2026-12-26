@@ -171,6 +171,22 @@ button.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .sources { columns: 2 320px; column-gap: 32px; font-size: 13.5px; margin: 0; padding-left: 18px; }
 .sources li { break-inside: avoid; margin-bottom: 8px; }
 .sources .used { color: var(--muted); }
+.scan-record { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
+.scan-record summary { cursor: pointer; font-weight: 600; }
+.scan-page { margin-block: 16px; min-width: 0; }
+.scan-page h4 { margin: 0 0 8px; }
+.scan-stage { position: relative; width: 100%; max-width: 100%; }
+.scan-stage img { display: block; width: 100%; height: auto; }
+.scan-mark { position: absolute; outline: 2px solid #d69a00; outline-offset: -2px; box-shadow: inset 0 0 0 1px #222; pointer-events: none; }
+.scan-mark::before { content: attr(data-number); position: absolute; top: 0; left: 0; background: #ffe6a1; color: #222; font-weight: 700; line-height: 1.25; padding: 0 4px; }
+.scan-mark.active { outline: 3px solid #b91c1c; outline-offset: -3px; box-shadow: inset 0 0 0 5px white; background: rgba(255, 229, 0, .18); z-index: 1; }
+.scan-mark.active::before { background: #b91c1c; color: white; }
+.scan-regions { display: grid; gap: 6px; list-style: none; margin: 8px 0; padding: 0; }
+.scan-region { display: block; width: 100%; text-align: start; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; overflow-wrap: anywhere; }
+.scan-region:hover, .scan-region:focus-visible, .scan-region[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.scan-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; }
+.scan-region .scan-text { display: block; font-weight: 400; }
+.scan-record a { overflow-wrap: anywhere; }
 .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
 .log b { font-family: var(--f-data); font-size: 12.5px; margin-inline-end: 8px; }
 footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
@@ -524,6 +540,57 @@ a.cite.saved::after, span.cite.saved::after { content: ""; display: inline-block
   document.getElementById("ext-key").hidden = !EXT;
   render();
 
+  // Scan pages are family-only additions. Keep citations on the original record,
+  // and render the prepared copies and transcriptions only for --link-copies.
+  function scanDoc(k) {
+    var s = SRC[k];
+    if (!COPIES || !s.scan_pages || !s.scan_pages.length) return "";
+    return '<details class="scan-record" id="scan-' + esc(k) + '"><summary dir="auto">' + esc(s.title) + '</summary>' +
+      (srcUrl(k) ? '<p><a href="' + esc(srcUrl(k)) + '" target="_blank" rel="noopener">' + (s.url ? 'Open original record' : 'Open saved record') + '</a></p>' : '') +
+      s.scan_pages.map(function (page) {
+        var regions = page.regions || [];
+        return '<div class="scan-page"><h4 dir="auto">' + esc(page.locator) + '</h4>' +
+          (page.file ? '<div class="scan-stage"><img loading="lazy" src="' + esc(encodeURI(page.file)) +
+            '" alt="Saved scan for ' + esc(page.locator) + '">' + regions.map(function (r, i) {
+              var b = r.box;
+              return '<span class="scan-mark" aria-hidden="true" data-region="' + i + '" data-number="' + (i + 1) +
+                '" style="left:' + b[0] * 100 + '%;top:' + b[1] * 100 + '%;width:' + b[2] * 100 +
+                '%;height:' + b[3] * 100 + '%"></span>';
+            }).join("") + '</div><a href="' + esc(encodeURI(page.file)) + '" target="_blank" rel="noopener">Open scan at full size</a>' : '') +
+          (regions.length ? '<ul class="scan-regions">' + regions.map(function (r, i) {
+            return '<li><button type="button" class="scan-region" data-region="' + i + '" aria-pressed="false">' +
+              '<b>' + (i + 1) + '. <bdi>' + esc(r.label) + '</bdi></b>' +
+              (r.transcription ? '<span class="scan-text" dir="auto">' + esc(r.transcription) + '</span>' : '') + '</button></li>';
+          }).join("") + '</ul>' : '') +
+          (page.transcription ? '<b>Transcription</b><p class="scan-text" dir="auto">' + esc(page.transcription) + '</p>' : '') + '</div>';
+      }).join("") + '</details>';
+  }
+
+  function wireScans() {
+    document.querySelectorAll(".scan-jump").forEach(function (a) {
+      a.addEventListener("click", function () {
+        document.getElementById(a.getAttribute("href").slice(1)).open = true;
+      });
+    });
+    document.querySelectorAll(".scan-page").forEach(function (page) {
+      var buttons = page.querySelectorAll(".scan-region"), marks = page.querySelectorAll(".scan-mark");
+      var selected = null, hovered = null, focused = null;
+      function update() {
+        var active = hovered != null ? hovered : focused != null ? focused : selected;
+        marks.forEach(function (m) { m.classList.toggle("active", m.dataset.region === active); });
+        buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.region === selected)); });
+      }
+      buttons.forEach(function (b) {
+        var key = b.dataset.region;
+        b.addEventListener("pointerenter", function () { hovered = key; update(); });
+        b.addEventListener("pointerleave", function () { hovered = null; update(); });
+        b.addEventListener("focus", function () { focused = key; update(); });
+        b.addEventListener("blur", function () { focused = null; update(); });
+        b.addEventListener("click", function () { selected = selected === key ? null : key; update(); });
+      });
+    });
+  }
+
   // ---- records tab ----
   var rec = '<section><h2>Generation by generation</h2><p class="section-note">Everything known about each person, with the record behind every statement.</p>';
   for (var gg = 1; gg <= MAXG; gg++) {
@@ -552,12 +619,18 @@ a.cite.saved::after, span.cite.saved::after { content: ""; display: inline-block
         var s = SRC[k];
         var href = srcUrl(k), title = href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>' : esc(s.title);
         return '<li>' + title + (COPIES && s.file && s.url ? ' <span class="used">· <a href="' + esc(s.file) + '" target="_blank" rel="noopener">saved copy</a></span>' : '') +
-          (!href ? ' <span class="used">· not online; a copy is kept with the research</span>' : '') + (s.access ? ' <span class="used">· ' + esc(s.access) + '</span>' : '') + '</li>';
+          (!href ? ' <span class="used">· not online; a copy is kept with the research</span>' : '') + (s.access ? ' <span class="used">· ' + esc(s.access) + '</span>' : '') +
+          (COPIES && s.scan_pages && s.scan_pages.length ? ' · <a class="scan-jump" href="#scan-' + esc(k) + '">review excerpt</a>' : '') + '</li>';
       }).join("") + '</ul>';
     }).join("") + '</section>';
   }
+  if (COPIES) {
+    var excerpts = keys.map(scanDoc).join("");
+    if (excerpts) rec += '<section><h2>Document excerpts</h2><p class="section-note">Saved scans and transcriptions for the family copy. Select a numbered field to highlight its location in the scan.</p>' + excerpts + '</section>';
+  }
   if (T.versions && T.versions.length) rec += '<section><h2>Changes</h2><ul class="log">' + T.versions.slice().reverse().map(function (v) { return '<li><b>v' + esc(v.v) + ' · ' + esc(v.date) + '</b>' + cited(v.notes) + '</li>'; }).join("") + '</ul></section>';
   document.getElementById("panel-records").innerHTML = rec;
+  if (COPIES) wireScans();
   document.getElementById("foot").innerHTML = cited(T.footer || "Research compiled with Claude. Corrections and documents from the family are welcome.");
 
   // ---- tabs ----
@@ -581,13 +654,16 @@ a.cite.saved::after, span.cite.saved::after { content: ""; display: inline-block
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") { var next = tabs.tree.getAttribute("aria-selected") === "true" ? "records" : "tree"; show(next); tabs[next].focus(); }
   });
   var start = "tree";
-  if (location.hash === "#records") start = "records";
+  var scanTarget = COPIES && location.hash.indexOf("#scan-") === 0 ? document.getElementById(location.hash.slice(1)) : null;
+  if (scanTarget) { scanTarget.open = true; start = "records"; }
+  else if (location.hash === "#records") start = "records";
   else if (location.hash !== "#tree") { try { if (localStorage.getItem("family-tree-tab") === "records") start = "records"; } catch (e) {} }
   // open on T.start; otherwise on the first person up the highlighted line who is not living (living boxes have little to show)
   var first = T.start;
   if (!first) { first = T.root; for (var u = T.root; u && P[u] && P[u].living; ) { var nx = P[u].father || P[u].mother; if (!nx || !P[nx]) break; u = nx; first = u; } }
   select(first);
   show(start);
+  if (scanTarget) requestAnimationFrame(function () { scanTarget.scrollIntoView(); });
 })();
 </script>
 </body>

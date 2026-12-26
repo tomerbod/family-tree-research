@@ -14,8 +14,9 @@ names the link holding them back. tree.json keeps their own grade, so they rise 
 link once it is confirmed.
 
 --link-copies also links each source's saved copy (`file`), for a page that travels with its
-evidence/ folder, such as a zip for the family. Without it, citations open the online record,
-and the page doesn't name the saved files.
+evidence/ folder, such as a zip for the family. It also includes optional scan pages and
+transcriptions. Without it, citations open the online record, and saved files and scan
+annotations are omitted from the HTML data.
 
 --plan also prints the next round's targets: the weak links that hold back the most people,
 then the frontier (ancestors whose parents are still unknown), marked "climb" or "confirm".
@@ -46,6 +47,73 @@ def norm_url(u):
     p = urlsplit(u)
     return urlunsplit((p.scheme, p.netloc.encode('idna').decode() if p.netloc else '',
                        quote(p.path, safe="/%:@!$&'*+,;=-._~"), quote(p.query, safe="=&%+:/,;@!$'*-._~"), quote(p.fragment, safe="=&%+:/,;@!$'*-._~")))
+
+
+def validate_scan_pages(source, key, root, errors, warns):
+    """Check optional private scan annotations without opening or copying source records."""
+    if 'scan_pages' not in source:
+        return
+    pages = source['scan_pages']
+    prefix = 'source %s.scan_pages' % key
+    if not isinstance(pages, list):
+        errors.append(prefix + ' must be an array')
+        return
+
+    def plain_text(item, field, where, required=False):
+        if field not in item and not required:
+            return
+        if not isinstance(item.get(field), str) or not item[field].strip():
+            errors.append('%s.%s must be nonempty text' % (where, field))
+        else:
+            for rx, what in PRIVATE:
+                if rx.search(item[field]):
+                    warns.append('%s.%s may contain %s; review before sharing the family copy' % (where, field, what))
+
+    for i, page in enumerate(pages):
+        where = '%s[%d]' % (prefix, i)
+        if not isinstance(page, dict):
+            errors.append(where + ' must be an object')
+            continue
+        plain_text(page, 'locator', where, required=True)
+        plain_text(page, 'transcription', where)
+        f = page.get('file')
+        if 'file' in page:
+            # Image previews must be opt-in local copies, not tracking URLs or external paths.
+            if (not isinstance(f, str) or not f.startswith('evidence/') or
+                any(c in f for c in '\\:#?%') or any(ord(c) < 32 for c in f) or
+                '..' in Path(f).parts or Path(f).suffix.lower() not in ('.png', '.jpg', '.jpeg', '.webp')):
+                errors.append(where + '.file must be a local PNG, JPEG or WebP inside evidence/')
+            else:
+                image = root / f
+                try:
+                    parents = image.resolve().parents
+                    if (root / 'evidence').resolve() not in parents or root.resolve() not in parents:
+                        errors.append(where + '.file resolves outside the research evidence folder')
+                    elif not image.is_file():
+                        errors.append('%s.file not found: %s' % (where, f))
+                except (OSError, RuntimeError):
+                    errors.append(where + '.file could not be resolved')
+        if not f and not page.get('transcription'):
+            errors.append(where + ' needs a file or transcription')
+        regions = page.get('regions', [])
+        if not isinstance(regions, list):
+            errors.append(where + '.regions must be an array')
+            continue
+        if regions and not f:
+            errors.append(where + ' needs a file to mark scan regions')
+        for j, region in enumerate(regions):
+            at = '%s.regions[%d]' % (where, j)
+            if not isinstance(region, dict):
+                errors.append(at + ' must be an object')
+                continue
+            plain_text(region, 'label', at, required=True)
+            plain_text(region, 'transcription', at)
+            box = region.get('box')
+            if (not isinstance(box, list) or len(box) != 4 or
+                not all(type(n) in (int, float) and 0 <= n <= 1 for n in box) or
+                box[2] <= 0 or box[3] <= 0 or
+                box[0] + box[2] > 1 + 1e-9 or box[1] + box[3] > 1 + 1e-9):
+                errors.append(at + '.box must be [x, y, width, height] within the image (0–1)')
 
 
 def texts(t):
@@ -214,6 +282,7 @@ def main():
             errors.append('source %s: file %s must be a path inside the research folder, such as evidence/name.jpg' % (k, f))
         elif f and not (Path(a.tree).parent / f).is_file(): errors.append('source %s: file %s not found' % (k, f))
         if s.get('url'): s['url'] = norm_url(s['url'])
+        validate_scan_pages(s, k, Path(a.tree).parent.resolve(), errors, warns)
 
     # ancestry: every parent exists, nobody is their own ancestor, everybody connects to the root
     tree = ancestry(P, t['root'], errors)
@@ -293,7 +362,10 @@ def main():
     if a.link_copies:
         t['link_copies'] = True
     else:
-        for s in SRC.values(): s.pop('file', None)
+        t.pop('link_copies', None)
+        for s in SRC.values():
+            s.pop('file', None)
+            s.pop('scan_pages', None)
     data = json.dumps(t, ensure_ascii=False, indent=1).replace('</', '<\\/')
     html = html.replace('/*TREE_DATA*/', 'var TREE = ' + data + ';', 1)
     html = html.replace('{{TITLE}}', t['title'].replace('&', '&amp;').replace('<', '&lt;'), 1)
