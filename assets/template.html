@@ -148,6 +148,13 @@ h2 { margin: 0 0 6px; font-family: var(--f-display); font-size: 28px; font-weigh
 .sibs .s-tag { font-size: 11px; font-weight: 600; color: var(--strong); margin-inline-start: 8px; }
 .sibs p { margin: 3px 0 0; }
 .sib-note { margin: 0; color: var(--muted); font-size: 12.5px; }
+.proof { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
+.proof-path { display: flex; flex-wrap: wrap; gap: 5px 8px; padding: 0; margin: 0; list-style: none; font-size: 13px; }
+.proof-path li { min-width: 0; overflow-wrap: anywhere; }
+.proof-path li + li::before { content: "→ "; color: var(--muted); }
+.proof-claims { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0; font-size: 14px; }
+.proof-claims li { min-width: 0; overflow-wrap: anywhere; }
+.proof-sources { color: var(--muted); font-size: 12.5px; }
 button.link { appearance: none; border: 0; background: none; padding: 0; color: var(--accent); font: 600 14px var(--f-body); cursor: pointer; justify-self: start; text-decoration: underline; text-underline-offset: 3px; }
 button.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
 
@@ -262,15 +269,25 @@ a.cite.saved::after, span.cite.saved::after { content: ""; display: inline-block
   // Someone reached through two lines (relatives who married each other) keeps one id and gets a box on each line.
   // B[i] = { id, g, f, m }: the person, the generation on this line, and the boxes of the parents (-1 for none).
   var B = [], BOXES = {};
-  function place(id, g) {
+  function parentClaim(p, role) {
+    return Object.values(p.claims || {}).find(function (c) { return c.type === role; });
+  }
+  function edgeGrade(p, role) {
+    var c = parentClaim(p, role);
+    return c ? c.status : p.link === "uncertain" ? "strong" : "ok";
+  }
+  var rank = { lead: 1, strong: 2, ok: 3 };
+  function place(id, g, child, role) {
     var i = B.length, p = P[id];
-    B.push({ id: id, g: g, f: -1, m: -1 });
+    var down = child >= 0 ? B[child] : null, below = down && P[down.id];
+    var cap = down ? Math.min(down.cap, down.id === T.root || below.living ? 3 : rank[below.own_status || below.status || "lead"], rank[edgeGrade(below, role)]) : 3;
+    B.push({ id: id, g: g, f: -1, m: -1, child: child, role: role, cap: cap });
     (BOXES[id] = BOXES[id] || []).push(i);
-    if (p.father && P[p.father]) B[i].f = place(p.father, g + 1);
-    if (p.mother && P[p.mother]) B[i].m = place(p.mother, g + 1);
+    if (p.father && P[p.father]) B[i].f = place(p.father, g + 1, i, "father");
+    if (p.mother && P[p.mother]) B[i].m = place(p.mother, g + 1, i, "mother");
     return i;
   }
-  place(T.root, 1);
+  place(T.root, 1, -1);
   var MAXG = 1; B.forEach(function (b) { MAXG = Math.max(MAXG, b.g); });
   function lines(id) { return (BOXES[id] || []).length; }
   function rel(id) {
@@ -352,10 +369,16 @@ a.cite.saved::after, span.cite.saved::after { content: ""; display: inline-block
   Object.keys(X).forEach(function (k) {
     var i = +k, b = B[i], f = b.f >= 0 ? b.f : null, m = b.m >= 0 ? b.m : null;
     if (f === null && m === null) return;
-    var unsure = P[b.id].link === "uncertain";
+    var unsure = (f !== null && edgeGrade(P[b.id], "father") !== "ok") || (m !== null && edgeGrade(P[b.id], "mother") !== "ok");
     var py = (f !== null && m !== null) ? y(b.g + 1) + H / 2 : y(b.g + 1) + H;
     var direct = DIRECT[i] && ((f !== null && DIRECT[f]) || (m !== null && DIRECT[m]));
-    el("path", { d: "M" + X[i] + " " + py + " V" + y(b.g), "class": "edge" + (unsure ? " uncertain" : direct ? " direct" : "") });
+    var edge = el("path", { d: "M" + X[i] + " " + py + " V" + y(b.g), "class": "edge" + (unsure ? " uncertain" : direct ? " direct" : "") });
+    if (Object.keys(P[b.id].claims || {}).length) {
+      el("title", {}, edge).textContent = ["father", "mother"].filter(function (r) { return P[b.id][r]; }).map(function (r) {
+        var c = parentClaim(P[b.id], r);
+        return r + ": " + (c ? STATUS[c.status] : P[b.id].link === "uncertain" ? "uncertain" : "no structured assessment");
+      }).join(" · ");
+    }
     if (f !== null && m !== null) el("line", { x1: X[f] + W / 2, x2: X[m] - W / 2, y1: py, y2: py, "class": "marriage" });
   });
   nodes = [];
@@ -421,6 +444,42 @@ a.cite.saved::after, span.cite.saved::after { content: ""; display: inline-block
     var n = lines(id);
     return n > 1 ? '<p class="sib-note">Reached through ' + n + ' lines of the family, because relatives married each other, so the chart shows this person ' + n + ' times.</p>' : '';
   }
+  // Claim evidence is optional; older trees keep their narrative records unchanged.
+  var hasClaims = order.some(function (k) { return !P[k].living && Object.keys(P[k].claims || {}).length; });
+  function claimLink(k) {
+    var s = SRC[k], href = srcUrl(k), title = esc(s.title);
+    return href ? '<a class="cite" href="' + esc(href) + '" target="_blank" rel="noopener">' + title + '</a>' : title + ' (not online)';
+  }
+  function claimItem(c, childName) {
+    var kind = (childName ? childName + " — " : "") + c.type + (c.parent ? ': ' + P[c.parent].name : '');
+    var links = (c.sources || []).map(claimLink).join(' · ');
+    return '<li><b>' + esc(kind) + '</b> <span class="chip ' + c.status + '">' + STATUS[c.status] + '</span>' +
+      (c.family ? ' <span class="fam">per family</span>' : '') + '<p>' + cited(c.text) + '</p>' +
+      (c.locator || links ? '<p class="proof-sources">' + (c.locator ? esc(c.locator) + (links ? ' · ' : '') : '') + links + '</p>' : '') + '</li>';
+  }
+  function proofPanel(id) {
+    var p = P[id];
+    if (!hasClaims || p.living) return '';
+    var placements = BOXES[id] || [], best = placements.reduce(function (a, b) {
+      return B[b].cap > B[a].cap || (B[b].cap === B[a].cap && B[b].g < B[a].g) ? b : a;
+    }, placements[0]);
+    var steps = [], pathClaims = [];
+    for (var i = best; i >= 0; i = B[i].child) {
+      var b = B[i], child = B[b.child];
+      var claim = child && parentClaim(P[child.id], b.role);
+      if (claim) pathClaims.unshift({ child: P[child.id].name, claim: claim });
+      var label = child ? (claim ? STATUS[claim.status] : P[child.id].link === "uncertain" ? "uncertain link" : "unassessed link") : "start";
+      steps.unshift('<li><bdi>' + esc(P[b.id].name) + '</bdi> <span class="sib-note">(' + esc(label) + ')</span></li>');
+    }
+    var claims = Object.values(p.claims || {});
+    if (!claims.length && !pathClaims.length && !p.own_status) return '';
+    var pathLabel = placements.length > 1 ? 'One best-supported line of ' + placements.length : 'Line of descent';
+    return '<div class="proof"><div class="sib-h">What proves this</div>' +
+      (steps.length > 1 ? '<p class="sib-note">' + pathLabel + ' (link grades; unassessed means no structured claim)</p><ol class="proof-path">' + steps.join('') + '</ol>' : '') +
+      (p.own_status ? '<p class="sib-note">Own records: ' + STATUS[p.own_status] + '; shown in the tree: ' + STATUS[p.status] + '.</p>' : '') +
+      (pathClaims.length ? '<div class="sib-h">Assessed links to this person</div><ul class="proof-claims">' + pathClaims.map(function (v) { return claimItem(v.claim, v.child); }).join('') + '</ul>' : '') +
+      (claims.length ? '<div class="sib-h">Claim-level evidence</div><ul class="proof-claims">' + claims.map(function (c) { return claimItem(c); }).join('') + '</ul>' : '') + '</div>';
+  }
   function personHead(id) {
     var p = P[id];
     return '<div class="d-top"><div><div class="d-rel">' + esc(rel(id)) + '</div>' +
@@ -475,7 +534,7 @@ a.cite.saved::after, span.cite.saved::after { content: ""; display: inline-block
     current = id;
     nodes.forEach(function (n) { n.classList.toggle("sel", n.__key === id); });
     var p = P[id];
-    detail.innerHTML = personHead(id) + '<p>' + cited(p.text || "") + '</p>' + linesNote(id) +
+    detail.innerHTML = personHead(id) + '<p>' + cited(p.text || "") + '</p>' + linesNote(id) + proofPanel(id) +
       '<div class="sib-h">Brothers and sisters</div>' + sibBlock(p) +
       '<button class="link" type="button" id="detail-go">See this person in the records</button>';
     document.getElementById("detail-go").addEventListener("click", function () {
@@ -500,7 +559,7 @@ a.cite.saved::after, span.cite.saved::after { content: ""; display: inline-block
     (hl !== "none" ? '<span><span class="swatch"></span>' + esc(T.highlight_label || (hl === "maternal" ? "Maternal line" : "Surname line")) + '</span>' : '') +
     '<span class="chip ok">Confirmed</span><span class="chip strong">Strong</span><span class="chip lead">Lead</span>' +
     '<span><span class="plus-key">+</span>brothers and sisters</span>' +
-    '<span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/></svg> link not proven</span>' +
+    '<span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/></svg> link not proven (one or both parents)</span>' +
     '<span id="ext-key" hidden><span class="box-key"></span>possible brother or sister</span>';
 
   // ---- Extended toggle ----
@@ -531,7 +590,7 @@ a.cite.saved::after, span.cite.saved::after { content: ""; display: inline-block
     if (!ids.length) continue;
     rec += '<div class="gen-block"><h3>' + esc(genLabel(gg)) + '</h3>' + ids.map(function (id) {
       var p = P[id];
-      return '<article class="card' + (p.living ? " living" : "") + '" id="rec-' + esc(id) + '">' + personHead(id) + '<p>' + cited(p.text || "") + '</p>' + linesNote(id) +
+      return '<article class="card' + (p.living ? " living" : "") + '" id="rec-' + esc(id) + '">' + personHead(id) + '<p>' + cited(p.text || "") + '</p>' + linesNote(id) + proofPanel(id) +
         (p.siblings && p.siblings.length ? '<div class="sib-h">Brothers and sisters</div>' + sibList(p) : '') + '</article>';
     }).join("") + '</div>';
   }

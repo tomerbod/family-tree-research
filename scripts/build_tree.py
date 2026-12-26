@@ -24,10 +24,10 @@ import argparse, json, re, sys
 from collections import deque
 from pathlib import Path
 from urllib.parse import quote, urlsplit, urlunsplit
+from claims import PARENTS, RANK, edge_grade, validate_claims, confirmed_identity
 
 HERE = Path(__file__).resolve().parent
 STATUSES = {'ok', 'strong', 'lead'}
-RANK = {'lead': 1, 'strong': 2, 'ok': 3}
 GRADE = {'ok': 'Confirmed', 'strong': 'Strong', 'lead': 'Lead'}
 LINK = re.compile(r'\]\(([^)\s]+)\)')
 ALSO = re.compile(r'<<([A-Za-z0-9_,]+)>>')
@@ -55,6 +55,8 @@ def texts(t):
     for i, f in enumerate(t.get('facts', [])): yield 'facts[%d]' % i, f.get('text', '')
     for pid, p in t['people'].items():
         yield pid, p.get('text', '')
+        for key, claim in p.get('claims', {}).items():
+            yield f'{pid}.claims.{key}', ' '.join((claim['type'], claim['text'], claim.get('locator', '')))
         if p.get('siblings_note'): yield pid + '.siblings_note', p['siblings_note']
         for i, s in enumerate(p.get('siblings', [])): yield '%s.siblings[%d]' % (pid, i), s.get('text', '')
     for i, q in enumerate(t.get('questions', [])): yield 'questions[%d]' % i, q.get('q', '') + ' ' + q.get('detail', '')
@@ -129,7 +131,8 @@ def grade_caps(P, root):
     A grade says this is the right person in the right place in the tree, and that place is
     reached through everyone between them and the starting person. So nobody can be above the
     weakest person on that path, and a link marked "uncertain" holds everyone above it at
-    Strong. The starting person and living people are not graded and don't lower the cap.
+    Strong. An explicit parent claim sets its own edge cap instead. The starting person and
+    living people are not graded and don't lower the cap.
     Someone reached through two lines takes the better line: a weak link on one line doesn't
     lower a person whom another line reaches through proven links.
     Returns {pid: (cap, holder, reason)}; holder is None when nothing below holds them back.
@@ -144,11 +147,15 @@ def grade_caps(P, root):
         st = own_grade(p, pid, root)
         if st and RANK[st] < RANK[up[0]]:
             up = (st, pid, 'graded ' + GRADE[st])
-        if p.get('link') == 'uncertain' and RANK[up[0]] > RANK['strong']:
-            up = ('strong', pid, 'whose link to their parents is not proven')
-        for r in ('father', 'mother'):
+        for r in PARENTS:
             if p.get(r):
-                stack.append((p[r],) + up)
+                edge = edge_grade(p, r)
+                if RANK[edge] < RANK[up[0]]:
+                    why = ('whose link to their parents is not proven' if not p.get('claims')
+                           else f'whose {r} link is graded {GRADE[edge]}')
+                    stack.append((p[r], edge, pid, why))
+                else:
+                    stack.append((p[r],) + up)
     return caps
 
 
@@ -156,8 +163,11 @@ def plan(P, root, gens, caps, own, held):
     """The next round's targets: the weak links that hold back the most people, then the frontier."""
     weak = []
     for pid, ids in held.items():
-        unc = P[pid].get('link') == 'uncertain'
-        what = GRADE[own[pid]] + (', link to parents not proven' if unc else '')
+        what = GRADE.get(own[pid], 'ungraded')
+        weak_roles = [r for r in PARENTS if P[pid].get(r) and edge_grade(P[pid], r) != 'ok']
+        if weak_roles:
+            what += (', check ' + ' and '.join(weak_roles) if P[pid].get('claims')
+                     else ', link to parents not proven')
         weak.append((-len(ids), gens[pid], pid, what))
     print('\nPLAN: weak links, holding back the most people first')
     for neg, g, pid, what in sorted(weak)[:12]:
@@ -209,11 +219,20 @@ def main():
         if not re.fullmatch(r'[A-Za-z0-9_]+', k): errors.append('source key "%s": use letters, digits and _ only' % k)
         if not (s.get('url', '').startswith('http') or s.get('file')): errors.append('source %s has no http(s) url or local file' % k)
         if not s.get('title'): errors.append('source %s has no title' % k)
+        if 'origin' in s and (not isinstance(s['origin'], str) or not s['origin'].strip()):
+            errors.append('source %s: origin must be nonempty text' % k)
         f = s.get('file')
         if f and (Path(f).is_absolute() or '..' in Path(f).parts or '\\' in f):
             errors.append('source %s: file %s must be a path inside the research folder, such as evidence/name.jpg' % (k, f))
         elif f and not (Path(a.tree).parent / f).is_file(): errors.append('source %s: file %s not found' % (k, f))
         if s.get('url'): s['url'] = norm_url(s['url'])
+
+    used = set()
+    if not errors:
+        for pid, p in P.items():
+            used.update(validate_claims(pid, p, SRC, errors))
+    # Claim validation must finish before text scanning and grade propagation.
+    if errors: sys.exit('\n'.join('ERROR ' + e for e in errors))
 
     # ancestry: every parent exists, nobody is their own ancestor, everybody connects to the root
     tree = ancestry(P, t['root'], errors)
@@ -226,7 +245,6 @@ def main():
     for pid in P if tree else []:
         if pid not in seen: warns.append('%s is not an ancestor of the root, so it is not drawn' % pid)
 
-    used = set()
     for where, s in texts(t):
         for k in LINK.findall(s):
             if k.startswith('http'): continue
@@ -248,15 +266,16 @@ def main():
         if p.get('status') and p['status'] not in STATUSES: errors.append('%s.status "%s" must be ok, strong or lead' % (pid, p['status']))
         if len(p.get('name', '')) > 22: warns.append('%s: box name "%s" is long; put the full form in "full"' % (pid, p['name']))
         txt = p.get('text', '')
-        if not p.get('living') and not LINK.search(txt) and '{family}' not in txt:
+        if not p.get('living') and not LINK.search(txt) and '{family}' not in txt and not p.get('claims'):
             warns.append('%s has no citation and no {family} tag' % pid)
         if p.get('living'):
             extra = [f for f in ('place', 'when', 'siblings', 'status') if p.get(f)]
             if extra: warns.append('%s is living but has %s; living people show only a name and, at most, a birth year' % (pid, ', '.join(extra)))
             if LINK.search(txt): warns.append('%s is living but has cited text; keep living people\'s text to a line' % pid)
-        if p.get('status') == 'ok' and not LINK.search(txt):
+        if p.get('status') == 'ok' and not LINK.search(txt) and not confirmed_identity(p, SRC):
             errors.append('%s is "ok" (Confirmed) but cites no record' % pid)
         p['text'] = fix_links(txt)
+        for claim in p.get('claims', {}).values(): claim['text'] = fix_links(claim['text'])
         for s in p.get('siblings', []): s['text'] = fix_links(s.get('text', ''))
 
     # grades: nobody is shown above the weakest link between them and the starting person
@@ -271,6 +290,7 @@ def main():
             p['status'] = 'lead'
         if st and RANK[st] > RANK[cap]:
             held.setdefault(by, []).append(pid)
+            p['own_status'] = st
             p['status'] = cap
             p['text'] = (p.get('text', '') + '\n' if p.get('text') else '') + (
                 'Shown as %s because the link to the family runs through %s, %s. Their own records alone would make them %s.'

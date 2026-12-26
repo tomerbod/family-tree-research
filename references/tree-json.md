@@ -37,7 +37,8 @@
 | `when` | The detail panel's life line ("born 3 Mar 1922, Town X; died 1990"). |
 | `status` | `ok` (Confirmed), `strong` or `lead`: the grade of the person's own records. Leave it out for living people. The page shows the lower of this and the weakest link below them, with a line saying why. |
 | `father`, `mother` | Ids of the parents. They drive the whole layout, so never position boxes by hand. |
-| `link` | `"uncertain"`: the link from this person up to their parents is not proven, and is drawn dashed. Everyone above it is shown at Strong at most. When only one parent's link is unproven, grade that parent by it instead (the mother Strong, say) and explain in their text. |
+| `link` | `"uncertain"`: the legacy fallback for unproven links from this person to their parents; held at Strong at most. Prefer a per-parent claim when only one side is weak. |
+| `claims` | Optional object keyed by a claim ID. Each claim has `type`, `text`, `status`, `sources`, and optionally `parent`, `locator`, `family`. See "Claims" below. |
 | `living` | `true`: dashed box, with no place and no siblings. Give a living person only `name`, an optional birth `years`, parents, and a one-line `text`. |
 | `rel` | Override the computed relationship ("Great-grandmother"). |
 | `text` | What is known, with markup (below). |
@@ -53,6 +54,26 @@
 ## Who is drawn
 
 Only ancestors of `root` are drawn. When relatives married each other (cousins, say), a person is reached through two lines: keep one entry with one ID, and give both children that ID as their parent. The chart draws the person on each line, selecting any copy shows the same person, and the details say why they appear more than once. Each person's grade follows their best-proven line. Someone who is their own ancestor is an error. Spouses who are not ancestors (second wives, for example) belong in `text` or `siblings_note`.
+
+## Claims (optional)
+
+For key facts, make the conclusion and its evidence explicit instead of relying on a single general profile grade. Add an object to the **child's** person entry for a parent claim:
+
+```json
+"claims": {
+  "father_link": {
+    "type": "father", "parent": "shlomo", "status": "ok",
+    "text": "The 1921 marriage register names the groom's father as Shlomo.",
+    "sources": ["MAR1921"], "locator": "image 14, entry 3"
+  }
+}
+```
+
+- A claim ID uses letters, digits, `_` or `-`. `type` is `father`, `mother`, `identity`, `birth`, `death`, `marriage`, or another meaningful label. `text` explains exactly what the evidence establishes, with the usual markup if useful. `locator` is optional plain text.
+- For `father` and `mother`, `parent` must match the existing parent ID; at most one claim per role. The explicit claim sets only that edge's grade, including when `link` is `"uncertain"`. Without a claim the legacy rule applies: Strong for `"uncertain"`, otherwise no cap from the edge itself. A shared dashed line between parents and child means at least one edge is uncertain; the panel identifies which. The person's own `status` and the best-supported line of descent still apply.
+- `sources` lists source keys directly. A Lead with only family memory can set `"family": true` without sources. Confirmed needs at least one non-compiled record that actually states the claim; Strong needs at least two independent records. The validator checks these minimum structural requirements, not the content or truth of a record. For copies of the same record, use an identical `origin` string on each source; otherwise the URL (or source ID for an offline record) identifies records for the count. Review real independence yourself.
+- A Confirmed `identity` claim can supply the citation for a Confirmed profile instead of an inline citation in `text`. Birth/death claims cannot substitute for identity or parent evidence. A claim's inline narrative does not substitute for its explicit `sources` list.
+- Keep claims about living people in private research notes. Claims appear on the page in **What proves this** in both the tree details and Records & sources, including relevant assessed parent links along one best-supported line. An unassessed link means no explicit claim, not that the relationship is disproven. Existing trees need no migration. The `--plan` output remains about the links that actually hold people back and unknown parents.
 
 ## Sources
 

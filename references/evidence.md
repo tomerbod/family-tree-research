@@ -18,9 +18,9 @@
 | **Strong** (`strong`) | Several independent sources agree, and no single one states the link. | A census household plus a marriage record that agree on names, ages and town. |
 | **Lead** (`lead`) | Only a compiled tree, family memory, or one indirect source. | A Geni profile; "grandma always said…"; a same-named person in the right town. |
 
-`status` grades the person's own records: that this is the right person, and the parent of the person below them. Their place in the tree also depends on everyone below them (next paragraph). The link to their parents can be weaker than the person's own grade: set `"link": "uncertain"` on the child and the chart draws that line dashed.
+`status` grades the person's own records: that this is the right person, and the parent of the person below them. Their place in the tree also depends on everyone below them (next paragraph). The link to their parents can be weaker than the person's own grade: add a structured parent `claim` to the child for each weak or contested edge (see [tree-json.md](tree-json.md#claims-optional)). A legacy `"link": "uncertain"` still draws the line dashed and caps an unassessed edge at Strong.
 
-**Nobody is more certain than the weakest link below them.** A person's place in the tree is reached through everyone between them and the starting person. So their place can't be more certain than the lowest grade on that path, and an unproven link holds everyone above it at Strong at most.
+**Nobody is more certain than the weakest link below them.** A person's place in the tree is reached through everyone between them and the starting person. So their place can't be more certain than the lowest grade on that path, and a weak parent claim or a legacy unproven link holds everyone above it at its grade on that line. If two lines reach the same person, use the best-supported one.
 
 This holds however well documented the person is. A rabbi known from newspapers, books and a census is certainly real. But if his only tie to the family is a granddaughter graded Strong, his place in this tree is Strong.
 
