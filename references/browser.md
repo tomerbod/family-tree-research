@@ -33,6 +33,39 @@ Check that it works: `node scripts/browser_tab.mjs list`.
 - **No side effects.** No purchases, trials, messages to other members, tree edits, profile changes or "add to my tree" clicks. Ask the user if a record is paywalled or needs a message to a tree owner.
 - **Be gentle.** Run one query at a time per site, and keep a few subagents rather than many. Geni and Google Books in particular start showing CAPTCHAs after bursts of searches.
 
+## What worked where
+
+Seen in November and December 2026. Blocks change, and depend on the network as well as the browser, so treat this as where to start, not as a rule. "Script" means a plain request such as `curl`. "Built-in" is a browser inside the desktop app. "User's Chrome" is Claude in Chrome, in the user's own browser. A dash means not tried.
+
+| Site | Script | Built-in | User's Chrome |
+|---|---|---|---|
+| NLI newspapers | refused | bot check | works once the user has opened the site and the check has cleared |
+| BillionGraves | refused | bot check keeps returning | works; the check cleared by itself |
+| Find a Grave | refused | works at times, bot check at others | - |
+| JewishGen, JRI-Poland search | pages load; results need the login | bot check keeps returning | works, with the user logged in |
+| Geni, MyHeritage | front page only | bot check | bot check at times, for the user to tick |
+| FamilySearch | refused | - | works, with the user logged in |
+| Raduraksti (Latvia) | front page only | - | works, with the user logged in |
+| Findmypast | refused | - | works, with the user logged in |
+| HebrewBooks | refused | - | works |
+| Gravez | refused | works | - |
+| szukajwarchiwach.gov.pl | refused | refused | works on some networks, refused on others |
+| The Gazette | works at times | refused | refused; the user can still open it by hand |
+| Israel State Archives | refused | catalog.archives.gov.il refused | try the collections search on www.archives.gov.il |
+| NYC Historical Vital Records, JDC Archives | refused | - | - |
+| Arolsen Archives | front page only | search came back empty | did not load |
+| Warsaw Jewish cemetery | pages load | search form fails | search form fails |
+| Tidhar, kadishaj.com, Mount of Olives, FreeBMD, Geneteka, JCR-UK | works | - | - |
+
+How to use it:
+
+1. Start with the simplest route that works. Where a script is refused, use a browser.
+2. If the built-in browser meets a bot check that keeps returning, move to Claude in Chrome. Don't keep retrying.
+3. If Chrome is stopped too, ask the user to open the site there and pass the check. Then carry on in your own tab.
+4. If it is refused outright, or a form is broken, the user searches by hand. Give them the address, the exact spellings, years and place, and what to send back: a screenshot, or the saved page or image. Log it in `NEEDS_TICK.txt`.
+
+A refusal is the site's decision: don't disguise a script as a browser or change networks to get around it. An empty page or "no results" can also be a silent block, so test with a common name before writing "not found". When a site behaves differently from this table, update it.
+
 ## Useful techniques
 
 - **Use the site's own data endpoints from inside the tab.** Many sites load search results as JSON or XML. Running `fetch()` inside your tab with `browser_tab.mjs eval` sends the user's cookies and passes the bot check. `nli_press.mjs` does this for the National Library of Israel.

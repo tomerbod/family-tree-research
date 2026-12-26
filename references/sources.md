@@ -17,6 +17,8 @@ Site features and URLs change. If a site's interface has moved on, look for its 
 
 Detailed guides: [Italy](italy.md), [Czech lands and Austro-Hungarian military records](czech-lands.md), and [recording evidence and checking citations](recording-evidence.md).
 
+Some of these sites refuse scripts, or refuse one browser and accept another. `browser.md` lists what worked where.
+
 ## 1. Before searching: what records exist for this place and period
 
 For each ancestral town, find out which country and administrative district it belonged to in each period, and therefore which archive holds its records. Then check which of those records survive.
