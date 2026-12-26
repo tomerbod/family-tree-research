@@ -89,6 +89,13 @@ The user creates the accounts and logs in; you then work in your own tabs (see `
 - **Israel immigration lists, 1919–1974**: about 1.7 million arrivals by ship, plane and land, from lists the Jewish Agency kept, scanned by the Israel State Archives. Each entry gives the name, country of origin, birth year, arrival date, destination and vessel. Free to search on MyHeritage ("Israel, Immigration Lists, 1919–1974"), in English too. For families who arrived in the mass immigration of 1948 to the 1960s, this is often the bridge back to the old country.
 - **Central Zionist Archives** (Jerusalem): the Jewish Agency's Immigration Department card index and immigrant lists (1919–1969) and immigration registers (1948–1970), with smaller series such as Yemenite immigrants (1949–50) and the Morocco office's forms (1950–54). Staff search these on request.
 - **Burial societies (Chevra Kadisha)**: many publish online burial searches, with the burial date, plot and sometimes the father's name and last address. Tel Aviv's is at kadisha.biz. BillionGraves covers many Israeli cemeteries with photos. Jerusalem has its own databases, for example for the Mount of Olives. Some burial-society sites block scripted browsers: hand the user the exact names to search (`browser.md`).
+  - **Gravez** (gravez.me) searches burial-society records from across Israel by name. Records give the date and plot, often the father's name, and sometimes a photo of the stone. Copies of its search on a cemetery's own website may cover only that cemetery.
+  - **Mount of Olives** (cityofdavid.org.il/locating-graves-mount-of-olives): the first name is required, and `%` works as a wildcard, so `%` with a surname finds the whole family. Many graves are missing, especially in sections damaged in 1948-67.
+  - **Jerusalem's Sephardi burial society** (kadishaj.com): name, date and plot. It shows at most 50 results, so narrow common names.
+
+  A register date can differ from the stone or the death notice. Check for a mix-up of Adar I and Adar II.
+- **Tidhar's Encyclopedia of the Founders and Builders of Israel** (tidhar.tourolib.org): 19 volumes of biographies with full-text search in Hebrew. Entries often name parents, spouse and children, but were written from what families supplied, and may leave out children who died young. Secondary: cite volume and page.
+- **Memorial sites**: Izkor (izkor.gov.il) for fallen soldiers, and Laad (laad.btl.gov.il) for civilians killed in attacks, including those of the 1920s. Pages often name the parents.
 - **Kibbutz and moshav archives**: most settlements keep their own archive, with members' files, obituaries from the local newsletter, and photos. Few are online. Find the archivist's contact on the settlement's website and draft a request (section 10).
 - **Family documents**: Israeli ID cards (teudat zehut, with their appendix) give both parents' first names, the date and place of birth, and the date of immigration. Ketubot and rabbinate marriage certificates give the fathers' names and sometimes the mothers' too. These are strong primary evidence: describe them on the page, and don't upload them. School certificates, CVs and letters of appointment give the birthplace, the schools and the year of immigration, and so point to the next archive.
 
@@ -103,15 +110,30 @@ The user creates the accounts and logs in; you then work in your own tabs (see `
 - **Belarus, Ukraine, Russia**:
   - **Revision lists** (household censuses of the 1790s to 1850s) name fathers and sons.
   - **JewishGen's Belarus and Ukraine databases** index many of them.
+  - **Duma voter lists** (1906-07, on JewishGen): adult men who met a property or tax qualification, most with their father's name.
   - **FamilySearch** has filmed some of them.
-  - **Ukrainian archive scans** are widely shared on Wikimedia Commons by a volunteer project.
+  - **Ukrainian archive scans** are widely shared on Wikimedia Commons by a volunteer project. Search in Ukrainian by archive, fond and town. For example, Uman's Jewish birth registers (Cherkasy archive, ДАЧкО, fond 931) are there for many years between 1866 and 1919. Check which years exist before reading.
 
-  Dates are in the Julian calendar.
+  Dates are in the Julian calendar. A family stayed registered in its town of origin long after moving, so an entry may call the father a townsman of a place where he no longer lived. That place is where to look for the earlier generations.
+- **Latvia**:
+  - **Raduraksti** (raduraksti.arhivi.lv, free login): the Latvian State Historical Archives' scans of registers, including Jewish ones, revision lists, the 1897 census, Riga house books and a collection of passports from 1918-40. The old address, lvva-raduraksti.lv, no longer belongs to it.
+  - **Reading the registers**: Jewish entries are in Russian and Hebrew. Compare both, since each may keep a name the other garbles. Coverage has gaps, and may stop in the early 1900s. Ask the archive for later years (section 10).
+  - **JewishGen's Latvia database** indexes parts of the census, family lists and Riga passports. Towns not indexed can still be read page by page on Raduraksti.
+- **Romania** (Moldavia, Wallachia):
+  - **The National Archives' portal** (descopera.arhivelenationale.ro) has free scans of civil registers, which begin in 1865-66. Coverage differs by town and year, so check the list of registers first.
+  - **Name indexes**: many registers have a separate index PDF, ending in `_IDX.pdf`, with name, place, date, type of act and image number. A birth index may list only the child, so open the act for the parents. Whole registers can be 100 MB, so start with the index.
+  - **JewishGen's Romania database** is patchy: check the years covered for the town before counting it as searched.
 - **Poland**:
-  - **JRI-Poland**, for Jewish vital records;
-  - **Geneteka**, an index by the Polish Genealogical Society;
-  - **szukajwarchiwach.gov.pl**, where the state archives post images.
+  - **JRI-Poland**, for Jewish vital records. It is an index: open the scan before relying on it. Its coverage differs by town, year and type of record.
+  - **Geneteka**, an index by the Polish Genealogical Society. It has few Jewish registers. The society also hosts scans, at metryki.genealodzy.pl and skanoteka.genealodzy.pl.
+  - **szukajwarchiwach.gov.pl**, where the state archives post images. If its search is down, open the fond (zespół) and work from its list of units. Fonds are sometimes moved to another branch, so an old reference may lead to an empty entry that names the new one.
+  - **Before 1826**, in the former Congress Poland, Jews were recorded in the Catholic parish's civil registers, not in a Jewish fond.
+  - **Language and dates**: Congress Poland's acts are in Polish until 1868, then in Russian, with Julian and Gregorian dates side by side. Most volumes have a yearly name index, at the end or after each type of act.
+  - **What an act gives**: marriage acts name both sets of parents. Marriage annexes (aneksy) can hold birth extracts and parents' death records, but are often not scanned. Ages of old people in death acts are often inflated: prefer an age from a marriage or a child's birth.
+  - **The Warsaw Jewish cemetery database** (cemetery.jewish.org.pl) has over 80,000 graves, many with the father's name.
 - **Hungary and Slovakia**: FamilySearch has Jewish and civil registers from the 1840s onward, and state civil registration from 1895; check its place catalogue for the particular town's years and gaps. Pressburg/Bratislava has rich community records. German-language entries name the parents and the house number.
+  - **Máramaros** (now split between Romania and Ukraine): JewishGen's Máramaros database has transcribed Jewish registers from 1851-95 and part of the civil registers from October 1895. Entries can give both parents, their home towns and the sandek (godfather), who was often a relative. The originals are in the Romanian National Archives at Baia Mare.
+  - **Unindexed civil registers** can often be browsed on FamilySearch by town and year. Search the town's Hungarian name.
 - **Czech lands**: the National Archives' HBMa Jewish registers, regional archives, military records and newspapers provide routes beyond FamilySearch, and Prague's community records are rich. See the [detailed guide](czech-lands.md) for navigation, record references and limits on negative searches. Do not apply another jurisdiction's civil-registration start date to a Czech locality.
 - **Austria**: GenTeam (free login) has indexes of the Vienna Jewish community's registers and others. The Vienna Jewish community (IKG Wien) answers record requests. Lehmann's annual address books for Vienna are digitised by the Vienna City Library.
 - **Germany**:
@@ -147,7 +169,7 @@ Who governed the place, and the family's nationality, decide where the records a
   - **School records**: the AIU (section 4) ran schools in most Moroccan towns.
   - **Dafina** (dafina.net), "Le Net des Juifs du Maroc", has a genealogy forum; treat what it gives as leads.
 - **Libya**: Italian from 1911, under British administration from 1943, and independent in 1951. About 31,000 Jews emigrated to Israel in 1948–51. The Or Shalom Center for Libyan Jewish Heritage (Bat Yam) collects documents.
-- **Egypt**: more than 255 community registers survive, Alexandria's from 1830, in Arabic, French, Hebrew or Italian, but access has been refused for years. The Nebi Daniel Association works to open them. Meanwhile use the AIU, SephardicGen, French records and the Israeli immigration lists.
+- **Egypt**: more than 255 community registers survive, Alexandria's from 1830, in Arabic, French, Hebrew or Italian, but access has been refused for years. The Nebi Daniel Association works to open them. Meanwhile use the AIU, SephardicGen, French records and the Israeli immigration lists. The Historical Society of Jews from Egypt (hsje.org) has surname lists and articles. The Centre d'Études Alexandrines (bdd.cealex.org) has scanned directories and newspapers, including the *Annuaire des Juifs d'Égypte* for 1942 and 1943.
 - **Iraq**:
   - **The Iraqi Jewish Archive** (ija.archives.gov): more than 2,700 books and tens of thousands of community documents, found in a flooded Baghdad basement in 2003 and digitised by the US National Archives.
   - **The Babylonian Jewry Heritage Center** (Or Yehuda): names, and family trees prepared by families of Iraqi descent.
@@ -155,6 +177,13 @@ Who governed the place, and the family's nationality, decide where the records a
 - **Syria**: SephardicGen has an Aleppo circumcision register (1868–1945), Aleppo marriages, and women's names from Damascus (1583–1909).
 - **Yemen**: Operation Magic Carpet (December 1948 to September 1950) brought about 49,000 Jews to Israel. The Central Zionist Archives has a Yemenite immigrants series (section 5).
 - **Iran**: few useful archives exist; the Chief Rabbi's office records start in 1940. Use AIU school lists, CAHJP microfilms and the Persian burial society in Jerusalem.
+- **Uzbekistan and the Bukharan Jews**:
+  - **Registers** are scarce. Official registration of local Jews in Russian Turkestan began late (in Samarkand, 1888), and no online index of Tashkent's or Samarkand's community registers is known.
+  - **Archives**: the National Archive of Uzbekistan, formerly the Central State Archive (fond I-1 is the governor-general's chancellery), and the Russian State Historical Archive (RGIA) in St. Petersburg. Files on merchant guilds, residence rights and "native Jew" status can describe a whole family. Scholarly books on Bukharan Jews cite these files: use their footnotes to order copies.
+  - **The National Library of Israel** holds an archive of Uzbekistan's Jewish communities (ARC. 4* 1738), with letters, community registers and ketubot.
+  - **Cemeteries**: JewishGen's burial registry (JOWBR) covers some Tashkent cemeteries, mostly from the 1930s on, but not the old Bukharan one.
+  - **Jerusalem**: many families moved between Central Asia and Jerusalem's Bukharan Quarter from the 1880s. Look there too: Tidhar, burial societies and the Hebrew press (section 5).
+  - **Names**: search the Russian form (-ov, -off), the Hebrew one and the father's name. A surname may have been made from a father's or grandfather's first name.
 - **Ottoman lands** (Turkey, the Balkans, the Levant): population registers (nüfus) were kept by village and town quarter, with a separate register for each religious community. The Ottoman Archives are in Istanbul. SephardicGen has Izmir marriages (1820–1933), Istanbul rabbinate records and the Rhodes cemetery. Ladino documents are printed in Rashi script or handwritten in Solitreo, both Hebrew-based. Dates may be Hijri or Rumi (`evidence.md` section 5).
 - **France**, where many families from North Africa settled:
   - **Access rules**: a full copy of a birth or marriage act less than 75 years old goes only to the person, a spouse, an ascendant or a descendant. Anyone can get death acts, and extracts without the parents' names. Older registers are kept by the departmental archives, which put most of them online.
@@ -170,8 +199,22 @@ The method is the same: find which records name parents in that country and peri
   - passenger lists (Ellis Island);
   - naturalisation files, which name the home town;
   - the Social Security Death Index;
-  - Chronicling America, for newspapers.
-- **UK**: FreeBMD (an index of births, marriages and deaths from 1837), FreeCEN (censuses), and the GRO's indexes, which give mothers' maiden names.
+  - Chronicling America, for newspapers;
+  - **New York City certificates** (a860-historicalvitalrecords.nyc.gov): free images of many births to 1909, and deaths and marriages to the late 1940s. Birth and marriage certificates give the parents' names, including the mother's maiden name;
+  - **NUMIDENT** (on FamilySearch): Social Security applications and claims, often naming both parents, unlike the Death Index;
+  - **the 1950 census** (1950census.archives.gov): free images, with a machine-made name index that misreads names;
+  - **naturalization petitions** (after 1906): birthplace, ship and arrival date, spouse and children. Compare the birthplace with the passenger manifest and the draft card.
+- **UK**:
+  - **FreeBMD**: an index of births, marriages and deaths in England and Wales from 1837. Births show the mother's maiden name from late 1911, and marriages the spouse's surname from 1912. For earlier marriages, look for a couple on the same page of the same volume. Check its coverage charts before calling a year searched.
+  - **The GRO's indexes** give mothers' maiden names for earlier births too. Its marriage certificates name both fathers.
+  - **FreeCEN**, for censuses. The **1921 census** and **1939 Register** are on Findmypast (paid to view). The 1921 census can give the home town abroad and the employer. The 1939 Register gives exact birth dates, and later name changes were written in.
+  - **Naturalization** (The National Archives, discovery.nationalarchives.gov.uk): certificates are in HO 334, and case files in HO 144 (to 1934) and HO 405 (from 1934). The case file is the one to order: it can give birthplace, parents and children. If it is closed, its catalog page offers a freedom of information request; include proof of death.
+  - **The Gazette** (thegazette.co.uk): naturalization lists, name changes by deed poll and business partnerships. A name change often explains why someone vanishes from the indexes.
+  - **Probate calendar** (probatesearch.service.gov.uk): death date, address, executors, and aliases ("otherwise ..."). Probate can be granted a year or more after the death.
+  - **Jewish records**: JCR-UK (jewishgen.org/jcr-uk) for communities and records by town; the United Synagogue's grave search (theus.org.uk) for its London cemeteries, sometimes with a photo of the stone.
+  - **Alien registers**: many are lost, but some local ones survive. The Greater Manchester Police Museum has an online name index for Salford (gmpmuseum.co.uk).
+  - **Incoming passenger lists** (1878-1960) cover ships from outside Europe only, so arrivals from the Continent are missing.
+- **Denmark**: the Copenhagen City Archives (kbharkiv.dk) have police registration cards, with birth dates, birthplaces and addresses.
 - **South Africa**: FamilySearch has civil and church records; eGGSA has gravestone photos and transcriptions.
 - **Australia**: Trove (newspapers), and the states' indexes of births, deaths and marriages.
 - **Italy**: Antenati, CDEC's family collections and newspapers, and state/community archives complement FamilySearch. See the [detailed guide](italy.md), including Florence and Ferrara inventories and household records.
