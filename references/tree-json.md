@@ -63,6 +63,30 @@ Only ancestors of `root` are drawn. When relatives married each other (cousins, 
 
 Add `"file": "evidence/<name>"` when the user keeps copies and this record is saved in the research folder. The path is relative to `tree.json`, and the build fails if the file is missing. Citations still open `url`; the page names the saved files only when built with `--link-copies`, for a zip that includes the `evidence/` folder. A record that is not online can have `file` without `url`: the page then cites it as plain text, "not online; a copy is kept with the research".
 
+For a private family bundle, an optional `scan_pages` array on a source shows reviewed transcriptions and the exact image regions they came from. For example (fictional):
+
+```json
+"MAR1921": {
+  "url": "https://example.org/register/1921/marriages/14",
+  "title": "Town X marriages, entry 14",
+  "kind": "Civil and religious registers",
+  "scan_pages": [{
+    "locator": "Image 27 · printed page 12v · entry 14",
+    "file": "evidence/excerpts/MAR1921-page.png",
+    "transcription": "14. Yosef, son of Shlomo; [illegible] ...",
+    "regions": [{
+      "label": "Groom's father",
+      "box": [0.24, 0.42, 0.31, 0.08],
+      "transcription": "son of Shlomo"
+    }]
+  }]
+}
+```
+
+Each page needs a nonempty `locator` and either `file` (a local PNG, JPEG or WebP within `evidence/`) or `transcription` (plain text, in the language actually read). A region needs a label and `box: [x, y, width, height]`: fractions of that **exact displayed image's** width and height, measured from its top-left, within 0–1. For example, a rectangle at pixel x=240, y=420, width=310, height=80 on a 1000×1000 image is `[0.24, 0.42, 0.31, 0.08]`. Region transcripts are optional; a region requires an image. Use the final orientation/crop when measuring. Keep the unedited original and relevant context separately. The builder validates coordinates and image paths, but cannot validate readings or attribution.
+
+The normal build removes all `scan_pages` data, including text and file paths, from the generated HTML. Only `--link-copies` adds a Document excerpts section to Records & sources, with numbered regions highlighted on hover, focus or click. A transcript without an image still works; no image is fetched or OCR service called. Citations continue to open the online original. Ship the private HTML with its `evidence/` folder only to the explicitly intended audience; avoid scans/transcripts of living people, identity documents or restricted material. See [Recording evidence](recording-evidence.md).
+
 Keys use letters, digits and `_`. `kind` groups the Sources section; good groups are:
 
 - Civil and religious registers

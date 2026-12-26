@@ -77,6 +77,58 @@ if (shot && extReport) {
 await ev(`(() => { const b = document.getElementById('ext-btn'); if (b && b.getAttribute('aria-pressed') === 'true') b.click(); })()`);
 errs.forEach(e => console.log('JS ERROR', String(e).slice(0, 400)));
 
+// Optional scan excerpts: exercise original-to-excerpt navigation and the numbered field
+// controls with the rendered images in the private family copy.
+await send('Page.bringToFront');
+const scanResult = await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true,
+  expression: `(async () => {
+    const jumps = [...document.querySelectorAll('.scan-jump')];
+    if (!jumps.length) return null;
+    document.getElementById('tab-records').click();
+    const errors = [];
+    for (const jump of jumps) {
+      jump.click();
+      const record = document.getElementById(jump.hash.slice(1));
+      if (!record?.open) { errors.push('excerpt link did not open its record'); continue; }
+      const sourceLink = jump.parentNode.querySelector('a'), recordLink = record.querySelector('p a');
+      if (sourceLink !== jump && sourceLink?.href !== recordLink?.href)
+        errors.push('excerpt source link differs from the source list');
+    }
+    const pages = [...document.querySelectorAll('.scan-page')];
+    for (const page of pages) {
+      const img = page.querySelector('img');
+      if (img) {
+        img.loading = 'eager';
+        try {
+          await Promise.race([img.decode(), new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2000))]);
+        } catch { errors.push('scan did not load'); }
+      }
+      const buttons = [...page.querySelectorAll('.scan-region')], marks = [...page.querySelectorAll('.scan-mark')];
+      if (buttons.length !== marks.length) errors.push('region labels and marks differ');
+      if (!buttons.length) continue;
+      const mark = marks[0], first = buttons[0];
+      first.focus();
+      if (!mark.classList.contains('active')) errors.push('keyboard focus did not highlight the region');
+      first.blur();
+      first.click();
+      if (first.getAttribute('aria-pressed') !== 'true' || !mark.classList.contains('active')) errors.push('click did not select the region');
+      first.click();
+      if (first.getAttribute('aria-pressed') !== 'false' || mark.classList.contains('active')) errors.push('second click did not clear selection');
+      if (img?.naturalWidth) {
+        const r = img.getBoundingClientRect();
+        for (const m of marks) {
+          const b = m.getBoundingClientRect();
+          if (b.left < r.left - 1 || b.top < r.top - 1 || b.right > r.right + 1 || b.bottom > r.bottom + 1)
+            errors.push('scan mark outside its image');
+        }
+      }
+    }
+    return { records: jumps.length, pages: pages.length, errors };
+  })()`
+});
+const scanReport = scanResult.result?.exceptionDetails ? { errors: ['scan interaction check failed'] } : scanResult.result?.result?.value;
+if (scanReport) console.log('scan excerpts:', JSON.stringify(scanReport));
+
 // phone width: the page itself must not scroll sideways (the tree box scrolls on its own)
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 await new Promise(r => setTimeout(r, 600));
@@ -103,5 +155,5 @@ if (shot) {
 ws.close();
 await new Promise(r => { proc.once('exit', r); proc.kill(); setTimeout(r, 3000); });
 try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
-const bad = !report || report.fatal || errs.length || report.overlaps?.length || report.nodes !== report.people || phone || extReport?.overlaps?.length;
+const bad = !report || report.fatal || errs.length || report.overlaps?.length || report.nodes !== report.people || phone || extReport?.overlaps?.length || scanReport?.errors?.length;
 process.exit(bad ? 1 : 0);

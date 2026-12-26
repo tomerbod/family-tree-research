@@ -1,6 +1,6 @@
 # Recording evidence so another reader can check it
 
-A working link is not enough: it must open the intended record and the record must support the particular claim. Use these notes alongside [evidence.md](evidence.md). They use the existing `sources`, `searched`, `questions` and text fields; they do not introduce a new `tree.json` schema or require a particular image viewer.
+A working link is not enough: it must open the intended record and the record must support the particular claim. Use these notes alongside [evidence.md](evidence.md). They use the existing `sources`, `searched`, `questions` and text fields; they do not require a particular image viewer. Optional private scan annotations use the source-level `scan_pages` field described in [tree-json.md](tree-json.md#sources).
 
 ## Source notes for key records
 
@@ -52,6 +52,12 @@ For wide tables, retain the relevant headings separately at the same horizontal 
 For large bundles without reliable page links, give the reader the precise image/page/entry locator and, when appropriate, a permitted excerpt with its caption. Reopen the citation to check where it lands; some viewers ignore `#page=` fragments. Do not claim a catalogue page opens a scan when it does not.
 
 Preserving a private research copy and publishing an image are separate decisions. Respect reproduction conditions and the living-person rules in SKILL.md. Do not deploy the entire research folder, identity documents, private correspondence or unrelated people's details with a public excerpt. If an image cannot be published, retain a permitted private copy or precise locator and explain what was read.
+
+## Optional scan reading view for the family copy
+
+When the user has asked to keep copies and sharing the record with the intended family is permitted, add a `scan_pages` entry to the source. Read the actual image, transcribe the relevant original words rather than treating OCR output as verified, and use `[illegible]` or a clearly marked uncertain reading when necessary. Keep translations and inference separate from transcription, in the source note or a cited research sentence.
+
+For each fact, mark the precise name/relationship/date field with a short label and its transcription if useful. Use normalized image coordinates, measured on the exact image in the bundle. Do not paint marks over the original scan; the page draws the overlays on top of the image, letting the reader open the image itself without marks. Include a page/image/entry locator and link to the original record. For a table, include the headings or explanatory context, not only the highlighted row. Use multiple pages when context spans sheets. The family-copy build displays these entries; the normal published page omits them entirely. Review every image, transcription and annotation for permissions, correctness and living-person details before including them. Do not publish the bundle or send materials to OCR services without authorization.
 
 ## Check the claim as well as the link
 
