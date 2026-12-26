@@ -1,0 +1,27 @@
+{
+  "title": "Fictional proof example",
+  "root": "start",
+  "start": "child",
+  "people": {
+    "start": {"name": "Starting Example", "living": true, "text": "Fictional starting person.", "mother": "child"},
+    "child": {
+      "name": "Child Example", "status": "ok", "father": "father", "mother": "mother", "years": "1900–1980",
+      "claims": {
+        "identity": {"type": "identity", "text": "The fictional record identifies the child.", "status": "ok", "sources": ["BIRTH"], "locator": "image 14, entry 3"},
+        "paternal_link": {"type": "father", "parent": "father", "text": "The fictional register names this father.", "status": "ok", "sources": ["BIRTH"]},
+        "maternal_link": {"type": "mother", "parent": "mother", "text": "The mother is known only from family memory.", "status": "lead", "family": true},
+        "death_year": {"type": "death", "text": "Two separate fictional records suggest the same death year, but neither states it directly.", "status": "strong", "sources": ["DEATH", "BURIAL"]}
+      }
+    },
+    "father": {"name": "Father Example", "status": "ok", "years": "1870–1940", "text": "[Fictional record](BIRTH).", "father": "paternal"},
+    "mother": {"name": "Mother Example", "status": "ok", "years": "1872–1950", "text": "[Fictional record](BURIAL).", "father": "maternal"},
+    "paternal": {"name": "Paternal Example", "status": "ok", "years": "1840–1920", "text": "[Fictional record](BIRTH).", "father": "ancestor"},
+    "maternal": {"name": "Maternal Example", "status": "ok", "years": "1842–1922", "text": "[Fictional record](BURIAL).", "father": "ancestor"},
+    "ancestor": {"name": "Ancestor Example", "status": "ok", "years": "1810–1890", "text": "[Fictional record](BIRTH)."}
+  },
+  "sources": {
+    "BIRTH": {"title": "Fictional birth register", "url": "https://example.org/birth", "kind": "Civil and religious registers", "origin": "fictional-register-entry"},
+    "BURIAL": {"title": "Fictional memorial record", "url": "https://example.org/memorial", "kind": "Testimony"},
+    "DEATH": {"title": "Fictional probate index", "url": "https://example.org/probate", "kind": "Government files", "origin": "fictional-probate-entry"}
+  }
+}

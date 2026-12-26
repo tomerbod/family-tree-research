@@ -22,6 +22,7 @@ def urls(t):
             found.setdefault(u, []).append(where)
     for pid, p in t.get('people', {}).items():
         scan(pid, p.get('text'))
+        for name, claim in p.get('claims', {}).items(): scan(pid + ' claim ' + name, claim.get('text'))
         for s in p.get('siblings', []): scan(pid + ' sibling', s.get('text'))
     for f in t.get('facts', []): scan('facts', f.get('text'))
     scan('intro', t.get('intro'))

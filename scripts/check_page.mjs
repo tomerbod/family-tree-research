@@ -77,6 +77,33 @@ if (shot && extReport) {
 await ev(`(() => { const b = document.getElementById('ext-btn'); if (b && b.getAttribute('aria-pressed') === 'true') b.click(); })()`);
 errs.forEach(e => console.log('JS ERROR', String(e).slice(0, 400)));
 
+// Claim evidence appears in both the chart detail and the corresponding Records card.
+const proofReport = await ev(`(() => {
+  const nodes = Array.from(document.querySelectorAll('#tree-svg .node'));
+  const owner = nodes.find(n => Object.keys(TREE.people[n.__key].claims || {}).length);
+  if (!owner) return null;
+  document.getElementById('tab-tree').click();
+  owner.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  const claims = Object.values(TREE.people[owner.__key].claims);
+  const card = document.getElementById('rec-' + owner.__key);
+  const detail = document.querySelector('#detail .proof');
+  const record = card && card.querySelector('.proof');
+  const missing = [];
+  for (const [name, panel] of [['tree', detail], ['records', record]]) {
+    if (!panel) { missing.push(name + ' proof panel'); continue; }
+    for (const c of claims) {
+      if (c.locator && !panel.textContent.includes(c.locator)) missing.push(name + ' locator');
+      for (const k of c.sources || []) {
+        const source = TREE.sources[k], url = source.url || (TREE.link_copies && source.file);
+        if (url && !Array.from(panel.querySelectorAll('a')).some(a => a.getAttribute('href') === url)) missing.push(name + ' citation ' + k);
+        if (!panel.textContent.includes(source.title)) missing.push(name + ' title ' + k);
+      }
+    }
+  }
+  return { owner: owner.__key, missing };
+})()`);
+if (proofReport) console.log('claim evidence:', JSON.stringify(proofReport));
+
 // phone width: the page itself must not scroll sideways (the tree box scrolls on its own)
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 await new Promise(r => setTimeout(r, 600));
@@ -103,5 +130,5 @@ if (shot) {
 ws.close();
 await new Promise(r => { proc.once('exit', r); proc.kill(); setTimeout(r, 3000); });
 try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
-const bad = !report || report.fatal || errs.length || report.overlaps?.length || report.nodes !== report.people || phone || extReport?.overlaps?.length;
+const bad = !report || report.fatal || errs.length || report.overlaps?.length || report.nodes !== report.people || phone || extReport?.overlaps?.length || proofReport?.missing?.length;
 process.exit(bad ? 1 : 0);
